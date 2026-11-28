@@ -41,7 +41,7 @@ public class DataSeeder implements CommandLineRunner {
         if (userRepository.count() == 0) {
             userRepository.save(User.builder()
                     .fullName("Site Admin")
-                    .email("admin@shop.com")
+                    .email("mdsani633@gmail.com")
                     .password(passwordEncoder.encode("admin123"))
                     .role(Role.ROLE_ADMIN)
                     .build());

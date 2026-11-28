@@ -60,8 +60,12 @@ public class AuthService {
     @Transactional(readOnly = true)
     public UserProfile getProfile(String email) {
         User u = userRepository.findByEmail(email).orElseThrow(() -> ApiException.notFound("User not found"));
+
+        // Safe fallback if role is somehow null
+        String roleName = u.getRole() != null ? u.getRole().name() : "ROLE_CUSTOMER";
+
         return new UserProfile(u.getId(), u.getFullName(), u.getEmail(),
-                u.getPhone(), u.getAddress(), u.getCountry(), u.getCity(), u.getZipCode(), u.getRole().name());
+                u.getPhone(), u.getAddress(), u.getCountry(), u.getCity(), u.getZipCode(), roleName);
     }
 
     @Transactional
