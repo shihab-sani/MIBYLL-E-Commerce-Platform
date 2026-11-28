@@ -7,7 +7,6 @@ import online.shop.Events.*;
 import online.shop.ExceptionsHandler.ApiException;
 import online.shop.Mappers.OrderMapper;
 import online.shop.Repositories.*;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -291,7 +290,7 @@ public class OrderService {
         order.setRefundRejectionReason(null);
 
         refundLogRepository.save(OrderRefundLog.builder().order(order).action("CANCELLED").reason("Cancelled by customer").build());
-        eventPublisher.publishEvent(new RefundStatusUpdatedEvent(order));
+        eventPublisher.publishEvent(new RefundCancelEvent(order));
 
         return orderMapper.toDto(orderRepository.save(order));
     }

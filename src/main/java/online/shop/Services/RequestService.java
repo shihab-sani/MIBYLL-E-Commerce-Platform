@@ -10,7 +10,6 @@ import online.shop.Entity.User;
 import online.shop.Events.CloseInquiryEvent;
 import online.shop.Events.InquiryRepliedEvent;
 import online.shop.Events.NewInquiryEvent;
-import online.shop.Events.RefundStatusUpdatedEvent;
 import online.shop.ExceptionsHandler.ApiException;
 import online.shop.Mappers.RequestMapper;
 import online.shop.Repositories.CustomerRequestRepository;

@@ -77,10 +77,10 @@ public class NotificationListener {
     @EventListener
     public void onRefundCancelUpdated(RefundCancelEvent event) {
         Order order = event.order();
-        String status = "Cancelled";
         emailService.sendEmail(order.getUser().getEmail(),
-                "Refund Request has been " + status,
-                "<p>You can for request for refund again within #" + " is: <strong>" + "3 days or the refund option will be disabled" + "</strong>.</p>");
+                "Refund Request Cancelled",
+                "<p>You have successfully cancelled your refund request for order #" + order.getOrderNumber() + ".</p>" +
+                        "<p>You can request a refund again within <strong>2 days</strong> (if previously rejected) or <strong>3 days</strong> from delivery.</p>");
     }
 
     // ========== INQUIRY (FEATURED PRODUCT) NOTIFICATIONS ==========
@@ -88,9 +88,12 @@ public class NotificationListener {
     @EventListener
     public void onNewInquiry(NewInquiryEvent event) {
         CustomerRequest request = event.request();
+        // Get the first message string
+        String messageText = request.getMessages().isEmpty() ? "" : request.getMessages().get(0).getMessage();
+
         emailService.sendEmail(getAdminEmail(),
                 "New Inquiry for " + request.getProduct().getName(),
-                "<p>New inquiry from " + request.getUser().getFullName() + ": " + request.getMessages() + "</p>");
+                "<p>New inquiry from " + request.getUser().getFullName() + ":</p><p><em>\"" + messageText + "\"</em></p>");
     }
 
     @EventListener
@@ -105,8 +108,9 @@ public class NotificationListener {
     public void onCloseInquiry(CloseInquiryEvent event) {
         CustomerRequest request = event.request();
         emailService.sendEmail(request.getUser().getEmail(),
-                "Inquiry Closed by" + request.getUser().getFullName(),
-                "<p>For further inquiry for this" + request.getProduct().getName() + ", you have create new inquiry</p>");
+                "Your Inquiry has been Closed",
+                "<p>Your inquiry regarding <strong>" + request.getProduct().getName() + "</strong> has been marked as closed.</p>" +
+                        "<p>If you need further assistance, please send a new inquiry from the product page.</p>");
     }
 
     // ========== REVIEW NOTIFICATIONS ==========

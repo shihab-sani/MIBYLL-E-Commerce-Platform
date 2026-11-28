@@ -5,7 +5,6 @@ import online.shop.DTOs.ReviewDtos.*;
 import online.shop.Entity.Product;
 import online.shop.Entity.ProductReview;
 import online.shop.Entity.User;
-import online.shop.Events.NewInquiryEvent;
 import online.shop.Events.NewReviewEvent;
 import online.shop.Events.ReviewRepliedEvent;
 import online.shop.ExceptionsHandler.ApiException;
