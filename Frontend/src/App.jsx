@@ -18,6 +18,7 @@ import Register from './pages/Register'
 import MyOrders from './pages/MyOrders'
 import Profile from './pages/Profile'
 import Wishlist from './pages/Wishlist'
+import OAuth2Redirect from "./pages/OAuth2Redirect.jsx"; // <-- Import here
 
 import AdminLayout from './pages/admin/AdminLayout'
 import Dashboard from './pages/admin/Dashboard'
@@ -36,7 +37,6 @@ import AuditLog from './pages/admin/AuditLog'
 import Requests from './pages/admin/Requests'
 import AdminCoffer from './pages/admin/AdminCoffer'
 import Coffer from './pages/Coffer'
-import OAuth2Redirect from "./pages/OAuth2Redirect.jsx";
 
 function ScrollToTop() {
     const { pathname } = useLocation()
@@ -50,7 +50,6 @@ function ScrollToTop() {
 
 export default function App() {
     return (
-        // WRAP THE ENTIRE APP HERE
         <WishlistProvider>
             <ConfirmProvider>
                 <ScrollToTop />
@@ -73,7 +72,6 @@ export default function App() {
                         <Route path="audit" element={<AuditLog />} />
                         <Route path="footer" element={<FooterEditor />} />
                         <Route path="coffer" element={<AdminCoffer />} />
-                        <Route path="/oauth2/redirect" element={<OAuth2Redirect />} />
                     </Route>
 
                     {/* CUSTOMER — standard layout */}
@@ -103,10 +101,12 @@ function AnimatedRoutes() {
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
+                {/* MOVED HERE: So it's accessible by customers during OAuth flow */}
+                <Route path="/oauth2/redirect" element={<OAuth2Redirect />} />
                 <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
                 <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
-                <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} /> {/* <-- ADDED HERE */}
+                <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
                 <Route path="/coffer" element={<Coffer />} />
                 <Route path="*" element={
                      <div className="py-40 text-center">
