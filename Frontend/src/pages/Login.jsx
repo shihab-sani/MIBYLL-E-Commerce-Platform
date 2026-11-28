@@ -24,6 +24,11 @@ export default function Login() {
         } finally { setLoading(false) }
     }
 
+    const handleGoogleLogin = () => {
+        // This must be a full page redirect, not an Axios call
+        window.location.href = "http://localhost:8080/oauth2/authorization/google";
+    };
+
     return (
         <div className="min-h-[80vh] flex items-center justify-center px-5 py-16">
             <div className="w-full max-w-md">
@@ -48,6 +53,9 @@ export default function Login() {
 
                     <button disabled={loading} className="btn-primary w-full mt-2">
                         {loading ? 'Signing in…' : 'Sign In'}
+                    </button>
+                    <button onClick={handleGoogleLogin} className="btn-outline w-full mt-4">
+                        Sign in with Google
                     </button>
                 </form>
 
