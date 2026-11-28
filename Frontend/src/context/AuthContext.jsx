@@ -1,67 +1,78 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../api/axios'
-import { session } from '../api/session'
+import { session } from '../api/session' // <-- Import session
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useState(() => session.getUser())
-    const [loading, setLoading] = useState(false)
+    const [user, setUser] = useState(null)
+    const [isAuthenticated, setIsAuthenticated] = useState(false)
+    const [loading, setLoading] = useState(true)
 
-    const persist = (data) => {
-        const u = {
-            id: data.id,
-            fullName: data.fullName,
-            email: data.email,
-            role: data.role,
-            phone: data.phone || '',
-            address: data.address || '',
+    useEffect(() => {
+        const initializeAuth = async () => {
+            // FIXED: Read from sessionStorage
+            const token = session.getToken()
+            if (!token) {
+                setLoading(false)
+                return
+            }
+
+            try {
+                // FIXED: No need for manual headers, axios.js does this
+                const { data } = await api.get('/auth/me')
+                setUser(data)
+                setIsAuthenticated(true)
+                // Update the session with the user data
+                session.set(token, data)
+            } catch (err) {
+                console.error("Auth init failed:", err.response?.data || err.message)
+                session.clear()
+                setUser(null)
+                setIsAuthenticated(false)
+            } finally {
+                setLoading(false)
+            }
         }
-        session.set(data.token, u)
-        setUser(u)
-    }
+
+        initializeAuth()
+    }, [])
 
     const login = async (email, password) => {
         const { data } = await api.post('/auth/login', { email, password })
-        persist(data)
+        session.set(data.token, data) // <-- Use session
+        setUser(data)
+        setIsAuthenticated(true)
         return data
     }
 
-    const register = async (payload) => {
-        const { data } = await api.post('/auth/register', payload)
-        persist(data)
+    const register = async (formData) => {
+        const { data } = await api.post('/auth/register', formData)
+        session.set(data.token, data) // <-- Use session
+        setUser(data)
+        setIsAuthenticated(true)
         return data
     }
 
     const logout = () => {
-        session.clear()
+        session.clear() // <-- Use session
         setUser(null)
+        setIsAuthenticated(false)
     }
 
-    const refreshProfile = async () => {
-        try {
-            setLoading(true)
-            const { data } = await api.get('/auth/me')
-            const u = { ...user, ...data }
-            session.set(session.getToken(), u)
-            setUser(u)
-        } catch { /* ignore */ }
-        finally { setLoading(false) }
-    }
-
-    const isAdmin          = user?.role === 'ROLE_ADMIN'
-    const isSubAdmin       = user?.role === 'ROLE_SUBADMIN'
-    const isAdminPanelUser = isAdmin || isSubAdmin
-    const isCustomer       = user?.role === 'ROLE_CUSTOMER'
-    const isAuthenticated  = !!user
+    const isAdminPanelUser = user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_SUBADMIN'
 
     return (
         <AuthContext.Provider value={{
-            user, login, register, logout, refreshProfile,
-            isAdmin, isSubAdmin, isAdminPanelUser, isCustomer,
-            isAuthenticated, loading,
+            user,
+            isAuthenticated,
+            loading,
+            login,
+            register,
+            logout,
+            isAdminPanelUser
         }}>
-            {children}
+            {!loading && children}
         </AuthContext.Provider>
     )
 }
