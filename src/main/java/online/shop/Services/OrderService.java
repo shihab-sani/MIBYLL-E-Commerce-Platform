@@ -3,9 +3,12 @@ package online.shop.Services;
 import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.OrderDtos.*;
 import online.shop.Entity.*;
+import online.shop.Events.*;
 import online.shop.ExceptionsHandler.ApiException;
+import online.shop.Mappers.OrderMapper;
 import online.shop.Repositories.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +28,8 @@ public class OrderService {
     private final SiteSettingsService siteSettingsService;
     private final OrderRefundLogRepository refundLogRepository;
     private final CartRepository cartRepository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final OrderMapper orderMapper;
 
     @Transactional
     public OrderDto placeOrder(String email, PlaceOrderRequest req) {
@@ -110,8 +115,9 @@ public class OrderService {
 
         cart.getItems().clear();
         cartRepository.save(cart);
+        eventPublisher.publishEvent(new NewOrderEvent(saved));
 
-        return toDto(saved);
+        return orderMapper.toDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -119,13 +125,13 @@ public class OrderService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> ApiException.notFound("User not found"));
         return orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
-                .stream().map(this::toDto).toList();
+                .stream().map(orderMapper::toDto).toList();
     }
 
     @Transactional(readOnly = true)
     public List<OrderDto> allOrders(int page, int size) {
         return orderRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size))
-                .stream().map(this::toDto).toList();
+                .stream().map(orderMapper::toDto).toList();
     }
 
     @Transactional
@@ -164,7 +170,9 @@ public class OrderService {
 
         order.setStatus(newStatus);
         order.setHasUnreadUpdate(true);
-        return toDto(orderRepository.save(order));
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(order));
+
+        return orderMapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
@@ -190,7 +198,9 @@ public class OrderService {
         }
 
         order.setStatus(OrderStatus.CANCELLED);
-        return toDto(orderRepository.save(order));
+        eventPublisher.publishEvent(new OrderCancelledEvent(order));
+
+        return orderMapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
@@ -224,8 +234,9 @@ public class OrderService {
         order.setRefundRejectionReason(null);
 
         refundLogRepository.save(OrderRefundLog.builder().order(order).action("REQUESTED").reason(reason).build());
+        eventPublisher.publishEvent(new RefundRequestedEvent(order));
 
-        return toDto(orderRepository.save(order));
+        return orderMapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
@@ -246,8 +257,9 @@ public class OrderService {
                 .reason("Refund approved by admin")
                 .build();
         refundLogRepository.save(log);
+        eventPublisher.publishEvent(new RefundStatusUpdatedEvent(order));
 
-        return toDto(orderRepository.save(order));
+        return orderMapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
@@ -262,8 +274,9 @@ public class OrderService {
         order.setHasUnreadUpdate(true);
 
         refundLogRepository.save(OrderRefundLog.builder().order(order).action("REJECTED").reason(reason).build());
+        eventPublisher.publishEvent(new RefundStatusUpdatedEvent(order));
 
-        return toDto(orderRepository.save(order));
+        return orderMapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
@@ -278,8 +291,9 @@ public class OrderService {
         order.setRefundRejectionReason(null);
 
         refundLogRepository.save(OrderRefundLog.builder().order(order).action("CANCELLED").reason("Cancelled by customer").build());
+        eventPublisher.publishEvent(new RefundStatusUpdatedEvent(order));
 
-        return toDto(orderRepository.save(order));
+        return orderMapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
@@ -305,33 +319,5 @@ public class OrderService {
     @Transactional(readOnly = true)
     public long countRefundRequests() {
         return orderRepository.countByRefundRequestedTrue();
-    }
-
-    public OrderDto toDto(Order o) {
-        List<OrderItemDto> items = o.getItems().stream().map(i -> new OrderItemDto(
-                i.getId(),
-                i.getProduct() != null ? i.getProduct().getId() : null,
-                i.getProductName(),
-                i.getImageUrl(),
-                i.getUnitPrice(),
-                i.getQuantity(),
-                i.getSubtotal(),
-                i.getSize(),
-                i.getVariantName()
-        )).toList();
-
-        List<OrderRefundLogDto> logs = o.getRefundLogs().stream()
-                .map(l -> new OrderRefundLogDto(l.getId(), l.getAction(), l.getReason(), l.getCreatedAt()))
-                .toList();
-
-        return new OrderDto(
-                o.getId(), o.getOrderNumber(), o.getTotalAmount(), o.getShippingCost(), o.getStatus(),
-                o.getShippingAddress(), o.getPhone(), o.getPaymentMethod(),
-                o.getCreatedAt(), o.getDeliveredAt(), items,
-                o.getUser().getFullName(), o.getUser().getEmail(),
-                o.getCountry(), o.getCity(), o.getZipCode(),
-                o.isRefundRequested(), o.getRefundReason(), o.isRefundApproved(), o.isRefundRejected(), o.getRefundRejectionReason(),
-                logs, o.getCancelReason(), o.isHasUnreadUpdate()
-        );
     }
 }

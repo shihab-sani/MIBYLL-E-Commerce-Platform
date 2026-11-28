@@ -5,6 +5,7 @@ import online.shop.DTOs.CustomerDtos.*;
 import online.shop.DTOs.DashboardDto.*;
 import online.shop.DTOs.OrderDtos.*;
 import online.shop.Entity.*;
+import online.shop.Mappers.OrderMapper;
 import online.shop.Repositories.OrderRepository;
 import online.shop.Repositories.ProductRepository;
 import online.shop.Repositories.ProductReviewRepository;
@@ -25,8 +26,8 @@ public class AdminService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
-    private final OrderService orderService;
     private final ProductReviewRepository reviewRepository;
+    private final OrderMapper orderMapper;
 
     @Transactional(readOnly = true)
     public DashboardResponse getDashboard() {
@@ -91,7 +92,7 @@ public class AdminService {
 
         // ---- recent orders ----
         var recent = orderRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 8))
-                .stream().map(orderService::toDto).toList();
+                .stream().map(orderMapper::toDto).toList();
 
         return new DashboardResponse(kpis, monthly, top, recent);
     }
@@ -115,7 +116,7 @@ public class AdminService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             List<OrderDto> orderDtos = orders.stream()
-                    .map(orderService::toDto)
+                    .map(orderMapper::toDto)
                     .toList();
             long unseenReviews = reviewRepository.countByUserIdAndSeenByAdminFalse(c.getId());
 

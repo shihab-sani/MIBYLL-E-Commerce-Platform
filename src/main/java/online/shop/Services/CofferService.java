@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.CofferDtos.*;
 import online.shop.Entity.Coffer;
 import online.shop.ExceptionsHandler.ApiException;
+import online.shop.Mappers.CofferMapper;
 import online.shop.Repositories.CofferRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +19,10 @@ import java.util.UUID;
 public class CofferService {
     private final CofferRepository repository;
     private final FileStorageService fileStorageService;
+    private final CofferMapper cofferMapper;
 
     public List<CofferDto> getAll() {
-        return repository.findAllByOrderByIdAsc().stream().map(this::toDto).toList();
+        return repository.findAllByOrderByIdAsc().stream().map(cofferMapper::toDto).toList();
     }
 
     @Transactional
@@ -32,7 +34,7 @@ public class CofferService {
                 .imageUrl(req.imageUrl())
                 .displayOrder(req.displayOrder() == null ? 0 : req.displayOrder())
                 .build();
-        return toDto(repository.save(c));
+        return cofferMapper.toDto(repository.save(c));
     }
 
     @Transactional
@@ -51,7 +53,7 @@ public class CofferService {
         if (oldImage != null && !oldImage.equals(req.imageUrl())) {
             registerFileDeletion(oldImage);
         }
-        return toDto(saved);
+        return cofferMapper.toDto(saved);
     }
 
     @Transactional
@@ -70,9 +72,5 @@ public class CofferService {
         } else {
             fileStorageService.deleteFile(url);
         }
-    }
-
-    private CofferDto toDto(Coffer c) {
-        return new CofferDto(c.getId(), c.getYear(), c.getTitle(), c.getDescription(), c.getImageUrl(), c.getDisplayOrder());
     }
 }

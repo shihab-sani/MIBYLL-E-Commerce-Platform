@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.ProductDtos.*;
 import online.shop.Entity.*;
 import online.shop.ExceptionsHandler.ApiException;
+import online.shop.Mappers.ProductMapper;
 import online.shop.Repositories.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +29,7 @@ public class ProductService {
     private final CartItemRepository cartItemRepository;
     private final OrderItemRepository orderItemRepository;
     private final CustomerRequestRepository customerRequestRepository;
+    private final ProductMapper productMapper;
 
     /* ------------ PUBLIC READ ------------ */
 
@@ -44,7 +46,7 @@ public class ProductService {
         String cat = (categorySlug == null || categorySlug.isBlank()) ? null : categorySlug;
         String query = (q == null || q.isBlank()) ? null : q.trim();
 
-        return productRepository.search(cat, query, featured, pageable).map(this::toDto);
+        return productRepository.search(cat, query, featured, pageable).map(productMapper::toDto);
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +54,7 @@ public class ProductService {
         Product p = productRepository.findBySlug(slug)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
         if (!p.isActive()) throw ApiException.notFound("Product not available");
-        return toDto(p);
+        return productMapper.toDto(p);
     }
 
     /* ------------ ADMIN CRUD ------------ */
@@ -60,7 +62,7 @@ public class ProductService {
     @Transactional(readOnly = true)
     public List<ProductDto> adminListAll() {
         return productRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
-                .stream().map(this::toDto).toList();
+                .stream().map(productMapper::toDto).toList();
     }
 
     @Transactional
@@ -107,7 +109,7 @@ public class ProductService {
         }
 
         attachImages(p, req.images());
-        return toDto(productRepository.save(p));
+        return productMapper.toDto(productRepository.save(p));
     }
 
     @Transactional
@@ -180,7 +182,7 @@ public class ProductService {
         imagesToDelete.addAll(variantImagesToDelete);
         registerFileDeletionAfterCommit(imagesToDelete);
 
-        return toDto(saved);
+        return productMapper.toDto(saved);
     }
 
     @Transactional
@@ -239,7 +241,7 @@ public class ProductService {
         Product p = productRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
         p.setPrice(price);
-        return toDto(productRepository.save(p));
+        return productMapper.toDto(productRepository.save(p));
     }
 
     @Transactional
@@ -247,7 +249,7 @@ public class ProductService {
         Product p = productRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
         p.setDiscountPercent(discountPercent);
-        return toDto(productRepository.save(p));
+        return productMapper.toDto(productRepository.save(p));
     }
 
     @Transactional
@@ -255,14 +257,14 @@ public class ProductService {
         Product p = productRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
         p.setStockQuantity(stock);
-        return toDto(productRepository.save(p));
+        return productMapper.toDto(productRepository.save(p));
     }
 
     @Transactional(readOnly = true)
     public List<ProductDto> getRelated(UUID productId, UUID categoryId) {
         if (categoryId == null) return List.of();
         return productRepository.findTop8ByCategoryIdAndIdNotAndActiveTrue(categoryId, productId)
-                .stream().map(this::toDto).toList();
+                .stream().map(productMapper::toDto).toList();
     }
 
     /* ------------ helpers ------------ */
@@ -278,23 +280,5 @@ public class ProductService {
                     .product(p)
                     .build());
         }
-    }
-
-    public ProductDto toDto(Product p) {
-        List<String> images = new ArrayList<>();
-        if (p.getImages() != null) {
-            p.getImages().forEach(img -> images.add(img.getImageUrl()));
-        }
-        List<VariantDto> variants = p.getVariants().stream()
-                .map(v -> new VariantDto(v.getId(), v.getName(), v.getImageUrl())).toList();
-        return new ProductDto(
-                p.getId(), p.getName(), p.getSlug(), p.getDescription(),
-                p.getPrice(), p.getDiscountPercent(), p.getFinalPrice(),
-                p.getStockQuantity(), p.getBrand(), p.isActive(),
-                p.getCategory() != null ? p.getCategory().getId() : null,
-                p.getCategory() != null ? p.getCategory().getName() : null,
-                images, p.getCreatedAt(), p.getSizeType(), variants, p.isFeatured(),
-                p.getDisabledSizes()
-        );
     }
 }

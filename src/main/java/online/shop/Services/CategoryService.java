@@ -5,6 +5,7 @@ import online.shop.DTOs.CategoryDtos;
 import online.shop.DTOs.CategoryDtos.*;
 import online.shop.Entity.Categories;
 import online.shop.ExceptionsHandler.ApiException;
+import online.shop.Mappers.CategoryMapper;
 import online.shop.Repositories.CategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,16 +23,17 @@ import java.util.stream.Collectors;
 public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final FileStorageService fileStorageService;
+    private final CategoryMapper categoryMapper;
 
     public List<CategoryDto> getAll() {
         return categoryRepository.findAllByOrderByDisplayOrderAsc().stream()
                 .filter(c -> c.getParent() == null)
-                .map(this::toDto)
+                .map(categoryMapper::toDto)
                 .toList();
     }
 
     public CategoryDtos.CategoryDto getById(UUID id) {
-        return toDto(categoryRepository.findById(id)
+        return categoryMapper.toDto(categoryRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Category not found")));
     }
 
@@ -66,20 +68,20 @@ public class CategoryService {
                 .parent(parent)
                 .displayOrder(maxOrder + 1) // Assign next position
                 .build();
-        return toDto(categoryRepository.save(c));
+        return categoryMapper.toDto(categoryRepository.save(c));
     }
 
     @Transactional(readOnly = true)
     public List<CategoryDto> getFeaturedAvailableCategories() {
         return categoryRepository.findCategoriesWithNoNormalProducts().stream()
-                .map(this::toDto)
+                .map(categoryMapper::toDto)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<CategoryDto> getCategoriesWithNormalProducts() {
         return categoryRepository.findCategoriesWithNormalProducts().stream()
-                .map(this::toDto) // <-- Fixed toDto
+                .map(categoryMapper::toDto) // <-- Fixed toDto
                 .collect(Collectors.toList());
     }
 
@@ -101,7 +103,7 @@ public class CategoryService {
         c.setImageUrl(req.imageUrl());
         c.setParent(parent);
 
-        CategoryDto saved = toDto(categoryRepository.save(c));
+        CategoryDto saved = categoryMapper.toDto(categoryRepository.save(c));
 
         // SAFE FILE DELETION ON UPDATE
         if (req.imageUrl() != null && !req.imageUrl().equals(oldImageUrl) && oldImageUrl != null) {
@@ -202,18 +204,5 @@ public class CategoryService {
                 .replaceAll("\\s+", "-")
                 .replaceAll("-+", "-");
         return nowhitespace.isBlank() ? "item-" + System.currentTimeMillis() : nowhitespace;
-    }
-
-    private CategoryDto toDto(Categories c) {
-        List<CategoryDto> subs = c.getSubcategories() != null
-                ? c.getSubcategories().stream().map(this::toDto).toList()
-                : List.of();
-
-        return new CategoryDto(
-                c.getId(), c.getName(), c.getSlug(),
-                c.getDescription(), c.getImageUrl(),
-                c.getParent() != null ? c.getParent().getId() : null,
-                subs
-        );
     }
 }

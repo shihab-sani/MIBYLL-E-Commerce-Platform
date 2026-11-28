@@ -4,10 +4,9 @@ import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.BannerDtos.*;
 import online.shop.Entity.Banner;
 import online.shop.Entity.BannerMedia;
-import online.shop.Entity.Product;
 import online.shop.ExceptionsHandler.ApiException;
+import online.shop.Mappers.BannerMapper;
 import online.shop.Repositories.BannerRepository;
-import online.shop.Repositories.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -20,23 +19,23 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BannerService {
     private final BannerRepository bannerRepository;
-    private final ProductRepository productRepository;
     private final FileStorageService fileStorageService;
+    private final BannerMapper bannerMapper;
 
     @Transactional(readOnly = true)
     public List<BannerDto> getActive(String position) {
         if (position == null || position.isBlank()) {
             return bannerRepository.findByActiveTrueOrderByDisplayOrderAscIdAsc()
-                    .stream().map(this::toDto).toList();
+                    .stream().map(bannerMapper::toDto).toList();
         }
         return bannerRepository.findByPositionAndActiveTrueOrderByDisplayOrderAscIdAsc(position.toUpperCase())
-                .stream().map(this::toDto).toList();
+                .stream().map(bannerMapper::toDto).toList();
     }
 
     @Transactional(readOnly = true)
     public List<BannerDto> getAll() {
         return bannerRepository.findAllByOrderByDisplayOrderAscIdAsc()
-                .stream().map(this::toDto).toList();
+                .stream().map(bannerMapper::toDto).toList();
     }
 
     @Transactional
@@ -53,7 +52,7 @@ public class BannerService {
                 .build();
 
         attachMedia(b, req.mediaList());
-        return toDto(bannerRepository.save(b));
+        return bannerMapper.toDto(bannerRepository.save(b));
     }
 
     @Transactional
@@ -95,7 +94,7 @@ public class BannerService {
         // 5. Delete removed files from disk AFTER db commit
         registerFileDeletionAfterCommit(mediaToDelete);
 
-        return toDto(saved);
+        return bannerMapper.toDto(saved);
     }
 
     @Transactional
@@ -137,10 +136,10 @@ public class BannerService {
         int newOrder = b.getDisplayOrder() == null ? 0 : b.getDisplayOrder() + direction;
         if (newOrder < 0) newOrder = 0;
         b.setDisplayOrder(newOrder);
-        return toDto(bannerRepository.save(b));
+        return bannerMapper.toDto(bannerRepository.save(b));
     }
 
-    private void attachMedia(Banner b, java.util.List<BannerMediaRequest> mediaList) {
+    private void attachMedia(Banner b, List<BannerMediaRequest> mediaList) {
         if (mediaList == null) return;
         int order = 0;
         for (BannerMediaRequest m : mediaList) {
@@ -152,23 +151,5 @@ public class BannerService {
                     .displayOrder(order++)
                     .build());
         }
-    }
-
-    public BannerDto toDto(Banner b) {
-        String slug = null;
-        if (b.getLinkedProductId() != null) {
-            slug = productRepository.findById(b.getLinkedProductId())
-                    .map(Product::getSlug).orElse(null);
-        }
-
-        java.util.List<BannerMediaDto> mediaDtos = b.getMediaList().stream()
-                .map(m -> new BannerMediaDto(m.getId(), m.getMediaUrl(), m.getMediaType(), m.getDisplayOrder()))
-                .toList();
-
-        return new BannerDto(
-                b.getId(), b.getTitle(), b.getSubtitle(), b.getCtaText(), b.getCtaLink(),
-                b.getPosition() == null ? "TOP" : b.getPosition(), b.getLinkedProductId(), slug,
-                b.getDisplayOrder(), b.isActive(), b.getCreatedAt(), mediaDtos
-        );
     }
 }

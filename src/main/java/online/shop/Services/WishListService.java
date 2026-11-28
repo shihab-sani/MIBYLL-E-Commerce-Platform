@@ -5,6 +5,7 @@ import online.shop.DTOs.ProductDtos;
 import online.shop.Entity.User;
 import online.shop.Entity.WishListItem;
 import online.shop.ExceptionsHandler.ApiException;
+import online.shop.Mappers.ProductMapper;
 import online.shop.Repositories.ProductRepository;
 import online.shop.Repositories.UserRepository;
 import online.shop.Repositories.WishListRepository;
@@ -20,13 +21,13 @@ public class WishListService {
     private final WishListRepository wishlistRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
-    private final ProductService productService;
+    private final ProductMapper productMapper;
 
     @Transactional(readOnly = true)
     public List<ProductDtos.ProductDto> getWishlist(String email) {
         User user = userRepository.findByEmail(email).orElseThrow(() -> ApiException.notFound("User not found"));
         return wishlistRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
-                .stream().map(item -> productService.toDto(item.getProduct())).toList();
+                .stream().map(item -> productMapper.toDto(item.getProduct())).toList();
     }
 
     @Transactional(readOnly = true)

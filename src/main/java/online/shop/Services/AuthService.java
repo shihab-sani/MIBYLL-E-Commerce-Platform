@@ -5,15 +5,13 @@ import lombok.RequiredArgsConstructor;
 import online.shop.Entity.Role;
 import online.shop.Entity.User;
 import online.shop.ExceptionsHandler.ApiException;
+import online.shop.Helper.Response;
 import online.shop.Repositories.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +21,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final CustomUserDetailsService userDetailsService;
+    private final Response response;
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
@@ -44,12 +43,7 @@ public class AuthService {
 
         userRepository.save(user);
 
-        UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
-        String token = jwtService.generateToken(ud,
-                Map.of("role", user.getRole().name(), "uid", user.getId()));
-
-        return new AuthResponse(token, "Bearer", user.getId(), user.getFullName(),
-                user.getEmail(), user.getRole().name(), user.getPhone(), user.getAddress());
+        return response.getAuthResponse(user);
     }
 
     @Transactional
@@ -60,12 +54,7 @@ public class AuthService {
         User user = userRepository.findByEmail(req.email().toLowerCase())
                 .orElseThrow(() -> ApiException.notFound("User not found"));
 
-        UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
-        String token = jwtService.generateToken(ud,
-                Map.of("role", user.getRole().name(), "uid", user.getId()));
-
-        return new AuthResponse(token, "Bearer", user.getId(), user.getFullName(),
-                user.getEmail(), user.getRole().name(), user.getPhone(), user.getAddress());
+        return response.getAuthResponse(user);
     }
 
     @Transactional(readOnly = true)

@@ -5,10 +5,14 @@ import online.shop.DTOs.ReviewDtos.*;
 import online.shop.Entity.Product;
 import online.shop.Entity.ProductReview;
 import online.shop.Entity.User;
+import online.shop.Events.NewInquiryEvent;
+import online.shop.Events.NewReviewEvent;
+import online.shop.Events.ReviewRepliedEvent;
 import online.shop.ExceptionsHandler.ApiException;
 import online.shop.Repositories.ProductRepository;
 import online.shop.Repositories.ProductReviewRepository;
 import online.shop.Repositories.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +25,7 @@ public class ReviewService {
     private final ProductReviewRepository reviewRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<ReviewDto> getReviews(UUID productId) {
@@ -49,6 +54,7 @@ public class ReviewService {
                 .build();
 
         reviewRepository.save(review);
+        eventPublisher.publishEvent(new NewReviewEvent(review));
     }
 
     @Transactional
@@ -111,6 +117,7 @@ public class ReviewService {
         review.setAdminReply(reply);
         review.setSeenByCustomer(false);
         reviewRepository.save(review);
+        eventPublisher.publishEvent(new ReviewRepliedEvent(review));
     }
 
     @Transactional
