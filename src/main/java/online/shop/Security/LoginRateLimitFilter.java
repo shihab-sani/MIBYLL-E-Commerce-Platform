@@ -3,10 +3,18 @@ package online.shop.Security;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.BucketConfiguration;
+import io.github.bucket4j.Refill;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
+import io.github.bucket4j.redis.lettuce.cas.LettuceBasedProxyManager;
+import io.lettuce.core.RedisClient;
+import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.codec.ByteArrayCodec;
+import io.lettuce.core.codec.RedisCodec;
+import io.lettuce.core.codec.StringCodec;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -17,9 +25,10 @@ public class LoginRateLimitFilter implements Filter {
 
     private final ProxyManager<String> proxyManager;
 
-    // Spring Boot auto-configures the Redis connection based on application.yaml
-    public LoginRateLimitFilter(ProxyManager<String> proxyManager) {
-        this.proxyManager = proxyManager;
+    public LoginRateLimitFilter(@Value("${spring.data.redis.host:localhost}") String redisHost) {
+        RedisClient redisClient = RedisClient.create("redis://" + redisHost + ":6379");
+        StatefulRedisConnection<String, byte[]> connection = redisClient.connect(RedisCodec.of(StringCodec.UTF8, ByteArrayCodec.INSTANCE));
+        this.proxyManager = LettuceBasedProxyManager.builderFor(connection).build();
     }
 
     @Override
@@ -32,9 +41,8 @@ public class LoginRateLimitFilter implements Filter {
         if ("/api/auth/login".equals(r.getRequestURI()) && "POST".equalsIgnoreCase(r.getMethod())) {
             String ip = clientIp(r);
 
-            // 10 requests per minute per IP
             BucketConfiguration configuration = BucketConfiguration.builder()
-                    .addLimit(Bandwidth.classic(10, io.github.bucket4j.Refill.greedy(10, Duration.ofMinutes(1))))
+                    .addLimit(Bandwidth.classic(10, Refill.greedy(10, Duration.ofMinutes(1))))
                     .build();
 
             Bucket bucket = proxyManager.builder().build(ip, configuration);
@@ -46,7 +54,6 @@ public class LoginRateLimitFilter implements Filter {
                 return;
             }
         }
-
         chain.doFilter(req, res);
     }
 
