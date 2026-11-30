@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../api/axios'
-import { session } from '../api/session' // <-- Import session
+import { session } from '../api/session'
 
 const AuthContext = createContext(null)
 
@@ -11,7 +11,6 @@ export function AuthProvider({ children }) {
 
     useEffect(() => {
         const initializeAuth = async () => {
-            // FIXED: Read from sessionStorage
             const token = session.getToken()
             if (!token) {
                 setLoading(false)
@@ -19,11 +18,9 @@ export function AuthProvider({ children }) {
             }
 
             try {
-                // FIXED: No need for manual headers, axios.js does this
                 const { data } = await api.get('/auth/me')
                 setUser(data)
                 setIsAuthenticated(true)
-                // Update the session with the user data
                 session.set(token, data)
             } catch (err) {
                 console.error("Auth init failed:", err.response?.data || err.message)
@@ -40,7 +37,7 @@ export function AuthProvider({ children }) {
 
     const login = async (email, password) => {
         const { data } = await api.post('/auth/login', { email, password })
-        session.set(data.token, data) // <-- Use session
+        session.set(data.token, data)
         setUser(data)
         setIsAuthenticated(true)
         return data
@@ -48,16 +45,28 @@ export function AuthProvider({ children }) {
 
     const register = async (formData) => {
         const { data } = await api.post('/auth/register', formData)
-        session.set(data.token, data) // <-- Use session
+        session.set(data.token, data)
         setUser(data)
         setIsAuthenticated(true)
         return data
     }
 
     const logout = () => {
-        session.clear() // <-- Use session
+        session.clear()
         setUser(null)
         setIsAuthenticated(false)
+    }
+
+    // ─── ✅ NEW: Re-fetch /auth/me and update context + sessionStorage ───
+    const refreshProfile = async () => {
+        const token = session.getToken()
+        if (!token) throw new Error('No active session')
+
+        const { data } = await api.get('/auth/me')
+        setUser(data)
+        setIsAuthenticated(true)
+        session.set(token, data)
+        return data
     }
 
     const isAdminPanelUser = user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_SUBADMIN'
@@ -70,6 +79,7 @@ export function AuthProvider({ children }) {
             login,
             register,
             logout,
+            refreshProfile,       // ✅ Now provided
             isAdminPanelUser
         }}>
             {!loading && children}

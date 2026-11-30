@@ -5,7 +5,7 @@ import api from '../api/axios'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { useLocalization } from '../context/LocalizationContext'
-import { COUNTRIES, COUNTRY_CITIES } from '../data/locations' // NEW IMPORT
+import { COUNTRIES, COUNTRY_CITIES } from '../data/locations'
 
 export default function Checkout() {
     const { cart, fetchCart } = useCart()
@@ -55,15 +55,26 @@ export default function Checkout() {
         if (!form.city.trim()) { toast.error('City is required'); return }
 
         setSubmitting(true)
+
+        // ─── ONLY this call is critical. Everything else is fire-and-forget. ───
         try {
             await api.post('/orders', form)
-            await fetchCart()
-            await refreshProfile()
-            toast.success('Order placed successfully')
-            navigate('/orders')
         } catch (err) {
             toast.error(err.response?.data?.message || 'Could not place order')
-        } finally { setSubmitting(false) }
+            setSubmitting(false)
+            return
+        }
+
+        // Order is placed – show success and navigate immediately
+        toast.success('Order placed successfully')
+        navigate('/orders')
+
+        // Non-critical background work — must NOT surface errors to the user
+        fetchCart().catch(() => {})
+        if (typeof refreshProfile === 'function') {
+            refreshProfile().catch(() => {})
+        }
+        setSubmitting(false)
     }
 
     if (cart.items.length === 0) {
@@ -98,7 +109,7 @@ export default function Checkout() {
                                         value={form.country}
                                         onChange={e => {
                                             set('country', e.target.value)
-                                            set('city', '') // Reset city
+                                            set('city', '')
                                         }}
                                         className="input-field"
                                     >
