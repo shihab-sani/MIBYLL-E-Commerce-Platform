@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,6 +22,7 @@ import java.util.UUID;
 @RequestMapping("/api/admin")
 public class FileController {
     private final Path uploadDir;
+    private static final List<String> ALLOWED_EXTENSIONS = List.of(".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4");
 
     public FileController(@Value("${app.upload.dir:uploads}") String dir) throws IOException {
         this.uploadDir = Paths.get(dir).toAbsolutePath().normalize();
@@ -33,16 +35,13 @@ public class FileController {
             return ResponseEntity.badRequest().body(Map.of("message", "Empty file"));
         }
 
-        String contentType = file.getContentType();
-        if (contentType == null ||
-                !(contentType.startsWith("image/") || contentType.startsWith("video/"))) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Only image or video files are allowed"));
-        }
-
         String original = file.getOriginalFilename() == null ? "file" : file.getOriginalFilename();
-        String ext = original.contains(".")
-                ? original.substring(original.lastIndexOf('.')).toLowerCase()
-                : "";
+        String ext = original.contains(".") ? original.substring(original.lastIndexOf('.')).toLowerCase() : "";
+
+        // ✅ SECURITY FIX: Validate extension strictly
+        if (!ALLOWED_EXTENSIONS.contains(ext)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Invalid file extension. Only JPG, PNG, WEBP, GIF, MP4 allowed."));
+        }
 
         String filename = UUID.randomUUID().toString().replace("-", "") + ext;
         Path target = uploadDir.resolve(filename);
