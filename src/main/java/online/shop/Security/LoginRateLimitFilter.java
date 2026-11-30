@@ -1,22 +1,26 @@
 package online.shop.Security;
 
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.Bucket;
+import io.github.bucket4j.BucketConfiguration;
+import io.github.bucket4j.distributed.proxy.ProxyManager;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.time.Duration;
 
 @Component
 public class LoginRateLimitFilter implements Filter {
-    private static final int MAX_ATTEMPTS = 10;      // per window
-    private static final long WINDOW_MS = 60_000;    // 1 minute
 
-    private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
+    private final ProxyManager<String> proxyManager;
+
+    // Spring Boot auto-configures the Redis connection based on application.yaml
+    public LoginRateLimitFilter(ProxyManager<String> proxyManager) {
+        this.proxyManager = proxyManager;
+    }
 
     @Override
     public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
@@ -27,18 +31,19 @@ public class LoginRateLimitFilter implements Filter {
 
         if ("/api/auth/login".equals(r.getRequestURI()) && "POST".equalsIgnoreCase(r.getMethod())) {
             String ip = clientIp(r);
-            Deque<Long> q = hits.computeIfAbsent(ip, k -> new ArrayDeque<>());
-            long now = System.currentTimeMillis();
 
-            synchronized (q) {
-                while (!q.isEmpty() && now - q.peekFirst() > WINDOW_MS) q.pollFirst();
-                if (q.size() >= MAX_ATTEMPTS) {
-                    w.setStatus(429);
-                    w.setContentType("application/json");
-                    w.getWriter().write("{\"message\":\"Too many login attempts. Try again in a minute.\"}");
-                    return;
-                }
-                q.addLast(now);
+            // 10 requests per minute per IP
+            BucketConfiguration configuration = BucketConfiguration.builder()
+                    .addLimit(Bandwidth.classic(10, io.github.bucket4j.Refill.greedy(10, Duration.ofMinutes(1))))
+                    .build();
+
+            Bucket bucket = proxyManager.builder().build(ip, configuration);
+
+            if (!bucket.tryConsume(1)) {
+                w.setStatus(429);
+                w.setContentType("application/json");
+                w.getWriter().write("{\"message\":\"Too many login attempts. Try again in a minute.\"}");
+                return;
             }
         }
 
