@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import { session } from '../api/session'; // <-- Import session
+import { session } from '../api/session';
+import api from '../api/axios';
 
 export default function OAuth2Redirect() {
     const navigate = useNavigate();
@@ -10,22 +10,28 @@ export default function OAuth2Redirect() {
     useEffect(() => {
         const params = new URLSearchParams(location.search);
         const token = params.get('token');
+        const refreshToken = params.get('refreshToken');
 
-        if (token) {
-            // FIXED: Use session instead of localStorage
-            session.set(token, null);
+        if (token && refreshToken) {
+            // Temporarily set the token so the axios interceptor can fetch the profile
+            session.setTokenOnly(token);
 
-            toast.success('Successfully signed in with Google!');
-            window.location.href = '/';
+            // Fetch the user profile to save in context/session
+            api.get('/auth/me').then(res => {
+                session.set(token, refreshToken, res.data);
+                // Force a full reload so AuthContext initializes with the new data
+                window.location.href = '/';
+            }).catch(() => {
+                navigate('/login');
+            });
         } else {
-            toast.error('Google login failed. Please try again.');
             navigate('/login');
         }
-    }, [navigate, location]);
+    }, [location, navigate]);
 
     return (
-        <div className="h-screen flex items-center justify-center text-sm uppercase tracking-widest2 text-muted">
-            Logging you in...
+        <div className="h-screen flex items-center justify-center text-muted">
+            Authenticating...
         </div>
     );
 }

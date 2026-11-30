@@ -12,24 +12,19 @@ export function AuthProvider({ children }) {
     useEffect(() => {
         const initializeAuth = async () => {
             const token = session.getToken()
-            if (!token) {
-                setLoading(false)
-                return
-            }
+            if (!token) { setLoading(false); return }
 
             try {
                 const { data } = await api.get('/auth/me')
                 setUser(data)
                 setIsAuthenticated(true)
-                session.set(token, data)
+                // Preserve existing tokens while updating user data
+                session.set(session.getToken(), session.getRefreshToken(), data)
             } catch (err) {
-                console.error("Auth init failed:", err.response?.data || err.message)
                 session.clear()
                 setUser(null)
                 setIsAuthenticated(false)
-            } finally {
-                setLoading(false)
-            }
+            } finally { setLoading(false) }
         }
 
         initializeAuth()
@@ -37,7 +32,7 @@ export function AuthProvider({ children }) {
 
     const login = async (email, password) => {
         const { data } = await api.post('/auth/login', { email, password })
-        session.set(data.token, data)
+        session.set(data.token, data.refreshToken, data) // <-- PASS BOTH TOKENS
         setUser(data)
         setIsAuthenticated(true)
         return data
@@ -45,7 +40,7 @@ export function AuthProvider({ children }) {
 
     const register = async (formData) => {
         const { data } = await api.post('/auth/register', formData)
-        session.set(data.token, data)
+        session.set(data.token, data.refreshToken, data) // <-- PASS BOTH TOKENS
         setUser(data)
         setIsAuthenticated(true)
         return data
@@ -65,7 +60,9 @@ export function AuthProvider({ children }) {
         const { data } = await api.get('/auth/me')
         setUser(data)
         setIsAuthenticated(true)
-        session.set(token, data)
+
+        // MUST pass the existing refresh token back to session.set
+        session.set(token, session.getRefreshToken(), data)
         return data
     }
 
