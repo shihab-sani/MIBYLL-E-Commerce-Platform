@@ -8,6 +8,7 @@ import online.shop.Entity.User;
 import online.shop.ExceptionsHandler.ApiException;
 import online.shop.Repositories.RefreshTokenRepository;
 import online.shop.Repositories.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +29,9 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final CustomUserDetailsService userDetailsService;
     private final RefreshTokenRepository refreshTokenRepository;
+
+    @Value("${app.jwt.refresh-expiration-ms}")
+    private long refreshExpirationMs;
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
@@ -47,7 +52,7 @@ public class AuthService {
                 .build();
 
         userRepository.save(user);
-        return generateAuthResponse(user);
+        return createAuthResponse(user);
     }
 
     @Transactional
@@ -58,50 +63,49 @@ public class AuthService {
         User user = userRepository.findByEmail(req.email().toLowerCase())
                 .orElseThrow(() -> ApiException.notFound("User not found"));
 
-        return generateAuthResponse(user);
+        return createAuthResponse(user);
     }
 
     @Transactional
-    public AuthResponse refreshToken(String requestRefreshToken) {
-        RefreshToken refreshToken = refreshTokenRepository.findByToken(requestRefreshToken)
-                .orElseThrow(() -> ApiException.badRequest("Refresh token is not in database!"));
+    public TokenRefreshResponse refreshToken(TokenRefreshRequest req) {
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(req.refreshToken())
+                .orElseThrow(() -> ApiException.badRequest("Invalid refresh token"));
 
         if (refreshToken.getExpiryDate().isBefore(Instant.now())) {
             refreshTokenRepository.delete(refreshToken);
-            throw ApiException.badRequest("Refresh token was expired. Please make a new signin request");
+            throw ApiException.badRequest("Refresh token expired. Please log in again.");
         }
 
         User user = refreshToken.getUser();
+        UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
 
-        // Rotate the refresh token (security best practice)
+        // ROTATION: Delete old token, generate new tokens
         refreshTokenRepository.delete(refreshToken);
-        return generateAuthResponse(user);
+
+        String newAccessToken = jwtService.generateAccessToken(ud, Map.of("role", user.getRole().name(), "uid", user.getId()));
+        String newRefreshToken = createRefreshToken(user);
+
+        return new TokenRefreshResponse(newAccessToken, newRefreshToken);
     }
 
-    private AuthResponse generateAuthResponse(User user) {
+    private AuthResponse createAuthResponse(User user) {
         UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
         String accessToken = jwtService.generateAccessToken(ud, Map.of("role", user.getRole().name(), "uid", user.getId()));
-        String refreshToken = jwtService.generateRefreshToken(ud);
+        String refreshToken = createRefreshToken(user);
 
-        // Save refresh token
-        RefreshToken tokenEntity = RefreshToken.builder()
+        return new AuthResponse(accessToken, refreshToken, "Bearer", user.getId(),
+                user.getFullName(), user.getEmail(), user.getRole().name(),
+                user.getPhone(), user.getAddress());
+    }
+
+    private String createRefreshToken(User user) {
+        refreshTokenRepository.deleteByUser(user); // Remove existing
+        RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
-                .token(refreshToken)
-                .expiryDate(Instant.now().plusMillis(604800000L)) // 7 days
+                .token(UUID.randomUUID().toString())
+                .expiryDate(Instant.now().plusMillis(refreshExpirationMs))
                 .build();
-        refreshTokenRepository.save(tokenEntity);
-
-        return new AuthResponse(
-                accessToken,
-                refreshToken,
-                "Bearer",
-                user.getId(),
-                user.getFullName(),
-                user.getEmail(),
-                user.getRole().name(),
-                user.getPhone(),
-                user.getAddress()
-        );
+        return refreshTokenRepository.save(refreshToken).getToken();
     }
 
     @Transactional(readOnly = true)

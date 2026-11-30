@@ -35,6 +35,15 @@ public class AuthDtos {
             String address
     ) {}
 
+    public record TokenRefreshRequest(
+            @NotBlank String refreshToken
+    ) {}
+
+    public record TokenRefreshResponse(
+            String token,
+            String refreshToken
+    ) {}
+
     public record UserProfile(
             UUID id,
             String fullName,
