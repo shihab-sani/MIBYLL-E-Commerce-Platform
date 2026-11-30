@@ -16,10 +16,21 @@ spring:
               - email
               - profile
               - openid
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
 
 app:
   upload:
     dir: uploads
+  cors:
+    # Comma-separated list (no spaces)
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+  jwt:
+    secret: ${APP_JWT_SECRET:ChangeMeInProductionToALongRandomString!}
+    access-expiration-ms: 900000       # 15 minutes
+    refresh-expiration-ms: 604800000   # 7 days
 
 server:
   port: 8080

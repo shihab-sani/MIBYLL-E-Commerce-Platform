@@ -114,6 +114,28 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
         </dependency>
+
+        <!-- Source: https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-data-redis -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <version>4.2.0</version>
+        </dependency>
+
+        <!-- Source: https://mvnrepository.com/artifact/com.bucket4j/bucket4j_jdk17-redis -->
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-redis</artifactId>
+            <version>8.14.0</version>
+            <type>pom</type>
+        </dependency>
+
+        <!-- Source: https://mvnrepository.com/artifact/com.bucket4j/bucket4j_jdk17-lettuce -->
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-lettuce</artifactId>
+            <version>8.23.0</version>
+        </dependency>
     </dependencies>
 
     <build>
