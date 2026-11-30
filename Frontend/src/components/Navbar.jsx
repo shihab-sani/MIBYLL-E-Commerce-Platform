@@ -10,7 +10,7 @@ import api from '../api/axios'
 export default function Navbar() {
     const { user, logout, isAdminPanelUser, isAuthenticated } = useAuth()
     const { cart } = useCart()
-    const { country, countries, setCountry } = useLocalization()
+    const { country, countries, setCountry, openModal, language } = useLocalization()
     const { wishlistIds } = useWishlist()
     const navigate = useNavigate()
     const location = useLocation()
@@ -290,10 +290,17 @@ export default function Navbar() {
                                             <ThemeToggle />
                                         </div>
                                         <div className="flex items-center justify-between">
-                                            <span className="text-[10px] uppercase tracking-widest text-muted">Country</span>
-                                            <select value={country?.code || 'US'} onChange={(e) => setCountry(e.target.value)} className="bg-surface text-xs border border-c px-2 py-1 focus:outline-none text-fg">
-                                                {countries.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.code}</option>)}
-                                            </select>
+                                            <span className="text-[10px] uppercase tracking-widest text-muted">Region / Language</span>
+                                            <button
+                                                onClick={() => {
+                                                    setDrawerOpen(false); // Close drawer
+                                                    setTimeout(() => openModal(), 300); // Open modal after animation
+                                                }}
+                                                className="text-xs flex items-center gap-1 hover:opacity-60 transition-opacity"
+                                            >
+                                                <span>{country?.flag || '🌐'}</span>
+                                                <span className="uppercase tracking-wider">{country?.code || 'US'} / {language}</span>
+                                            </button>
                                         </div>
                                     </div>
                                 </div>

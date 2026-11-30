@@ -5,19 +5,19 @@ import api from '../api/axios'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { useLocalization } from '../context/LocalizationContext'
-import { COUNTRIES, COUNTRY_CITIES } from '../data/locations'
+import { COUNTRY_CITIES } from '../data/locations' // Keep this for city lists
 
 export default function Checkout() {
     const { cart, fetchCart } = useCart()
     const { user, refreshProfile } = useAuth()
+    const { formatPrice, countries, country: selectedCountry } = useLocalization() // ✅ Use global countries
     const navigate = useNavigate()
-    const { formatPrice } = useLocalization()
 
     const [form, setForm] = useState({
         shippingAddress: user?.address || '',
         phone: user?.phone || '',
         paymentMethod: 'COD',
-        country: user?.country || 'BD',
+        country: selectedCountry?.code || user?.country || 'BD', // ✅ Default to context country
         city: user?.city || '',
         zipCode: user?.zipCode || '',
     })
@@ -56,7 +56,6 @@ export default function Checkout() {
 
         setSubmitting(true)
 
-        // ─── ONLY this call is critical. Everything else is fire-and-forget. ───
         try {
             await api.post('/orders', form)
         } catch (err) {
@@ -65,11 +64,9 @@ export default function Checkout() {
             return
         }
 
-        // Order is placed – show success and navigate immediately
         toast.success('Order placed successfully')
         navigate('/orders')
 
-        // Non-critical background work — must NOT surface errors to the user
         fetchCart().catch(() => {})
         if (typeof refreshProfile === 'function') {
             refreshProfile().catch(() => {})
@@ -87,6 +84,9 @@ export default function Checkout() {
     }
 
     const finalTotal = Number(cart.subtotal) + Number(shippingCost)
+
+    // Check if we have specific cities for the selected country
+    const availableCities = COUNTRY_CITIES[form.country] || []
 
     return (
         <div className="max-w-[1300px] mx-auto px-5 lg:px-10 py-12 lg:py-16">
@@ -109,26 +109,37 @@ export default function Checkout() {
                                         value={form.country}
                                         onChange={e => {
                                             set('country', e.target.value)
-                                            set('city', '')
+                                            set('city', '') // Reset city
                                         }}
                                         className="input-field"
                                     >
-                                        {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+                                        {countries.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="label-field">City *</label>
-                                    <select
-                                        required
-                                        value={form.city}
-                                        onChange={e => set('city', e.target.value)}
-                                        className="input-field"
-                                    >
-                                        <option value="">Select City</option>
-                                        {(COUNTRY_CITIES[form.country] || []).map(city => (
-                                            <option key={city} value={city}>{city}</option>
-                                        ))}
-                                    </select>
+                                    {availableCities.length > 0 ? (
+                                        <select
+                                            required
+                                            value={form.city}
+                                            onChange={e => set('city', e.target.value)}
+                                            className="input-field"
+                                        >
+                                            <option value="">Select City</option>
+                                            {availableCities.map(city => (
+                                                <option key={city} value={city}>{city}</option>
+                                            ))}
+                                        </select>
+                                    ) : (
+                                        // Fallback to text input if we don't have a hardcoded city list for this country
+                                        <input
+                                            required
+                                            value={form.city}
+                                            onChange={e => set('city', e.target.value)}
+                                            placeholder="Enter city name"
+                                            className="input-field"
+                                        />
+                                    )}
                                 </div>
                             </div>
 
