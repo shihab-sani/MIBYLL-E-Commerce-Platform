@@ -20,13 +20,16 @@ spring:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
+  jpa:
+    open-in-view: false
 
 app:
   upload:
     dir: uploads
+  frontend:
+    url: ${APP_FRONTEND_URL:http://localhost:3000}
   cors:
-    # Comma-separated list (no spaces)
-    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,https://mibyll.com,https://www.mibyll.com}
   jwt:
     secret: ${APP_JWT_SECRET:ChangeMeInProductionToALongRandomString!}
     access-expiration-ms: 900000       # 15 minutes
