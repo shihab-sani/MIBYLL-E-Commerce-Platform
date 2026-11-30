@@ -2,16 +2,21 @@ package online.shop.Services;
 
 import online.shop.DTOs.AuthDtos.*;
 import lombok.RequiredArgsConstructor;
+import online.shop.Entity.RefreshToken;
 import online.shop.Entity.Role;
 import online.shop.Entity.User;
 import online.shop.ExceptionsHandler.ApiException;
-import online.shop.Helper.Response;
+import online.shop.Repositories.RefreshTokenRepository;
 import online.shop.Repositories.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -21,7 +26,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final CustomUserDetailsService userDetailsService;
-    private final Response response;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
@@ -42,8 +47,7 @@ public class AuthService {
                 .build();
 
         userRepository.save(user);
-
-        return response.getAuthResponse(user);
+        return generateAuthResponse(user);
     }
 
     @Transactional
@@ -54,7 +58,50 @@ public class AuthService {
         User user = userRepository.findByEmail(req.email().toLowerCase())
                 .orElseThrow(() -> ApiException.notFound("User not found"));
 
-        return response.getAuthResponse(user);
+        return generateAuthResponse(user);
+    }
+
+    @Transactional
+    public AuthResponse refreshToken(String requestRefreshToken) {
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(requestRefreshToken)
+                .orElseThrow(() -> ApiException.badRequest("Refresh token is not in database!"));
+
+        if (refreshToken.getExpiryDate().isBefore(Instant.now())) {
+            refreshTokenRepository.delete(refreshToken);
+            throw ApiException.badRequest("Refresh token was expired. Please make a new signin request");
+        }
+
+        User user = refreshToken.getUser();
+
+        // Rotate the refresh token (security best practice)
+        refreshTokenRepository.delete(refreshToken);
+        return generateAuthResponse(user);
+    }
+
+    private AuthResponse generateAuthResponse(User user) {
+        UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
+        String accessToken = jwtService.generateAccessToken(ud, Map.of("role", user.getRole().name(), "uid", user.getId()));
+        String refreshToken = jwtService.generateRefreshToken(ud);
+
+        // Save refresh token
+        RefreshToken tokenEntity = RefreshToken.builder()
+                .user(user)
+                .token(refreshToken)
+                .expiryDate(Instant.now().plusMillis(604800000L)) // 7 days
+                .build();
+        refreshTokenRepository.save(tokenEntity);
+
+        return new AuthResponse(
+                accessToken,
+                refreshToken,
+                "Bearer",
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getRole().name(),
+                user.getPhone(),
+                user.getAddress()
+        );
     }
 
     @Transactional(readOnly = true)

@@ -24,7 +24,8 @@ public class AuthDtos {
     ) {}
 
     public record AuthResponse(
-            String token,
+            String token,          // Access Token
+            String refreshToken,
             String tokenType,
             UUID id,
             String fullName,

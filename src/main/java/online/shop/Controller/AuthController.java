@@ -9,6 +9,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -38,5 +40,14 @@ public class AuthController {
     public ResponseEntity<UserProfile> updateMe(@AuthenticationPrincipal UserDetails ud,
                                                 @RequestBody UpdateProfileRequest req) {
         return ResponseEntity.ok(authService.updateProfile(ud.getUsername(), req));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refreshToken(@RequestBody Map<String, String> request) {
+        String refreshToken = request.get("refreshToken");
+        if (refreshToken == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(authService.refreshToken(refreshToken));
     }
 }
