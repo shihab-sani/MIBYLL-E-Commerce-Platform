@@ -40,7 +40,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
+        // Log the actual error internally
+        System.err.println("Internal Server Error: " + ex.getMessage());
+        ex.printStackTrace();
+
+        // ✅ SECURITY FIX: Do NOT return ex.getMessage() to the client
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "An internal server error occurred. Please try again later.");
     }
 
     private ResponseEntity<Map<String, Object>> build(HttpStatus status, String message) {
