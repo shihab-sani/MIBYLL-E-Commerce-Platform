@@ -78,6 +78,15 @@ public class SiteSettingsService {
         current.setContactPhone(incoming.getContactPhone());
         current.setContactAddress(incoming.getContactAddress());
         current.setShippingPolicyContent(incoming.getShippingPolicyContent());
+
+        // ─── FIX: These three were missing — that's why delivery charges reverted ───
+        if (incoming.getLocalDeliveryCharge() != null)
+            current.setLocalDeliveryCharge(incoming.getLocalDeliveryCharge());
+        if (incoming.getDomesticDeliveryCharge() != null)
+            current.setDomesticDeliveryCharge(incoming.getDomesticDeliveryCharge());
+        if (incoming.getInternationalDeliveryCharge() != null)
+            current.setInternationalDeliveryCharge(incoming.getInternationalDeliveryCharge());
+
         return repo.save(current);
     }
 
