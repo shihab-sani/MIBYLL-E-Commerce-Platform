@@ -14,6 +14,7 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, Object>> handleApi(ApiException ex) {
         return build(ex.getStatus(), ex.getMessage());
@@ -40,12 +41,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
-        // Log the actual error internally
-        System.err.println("Internal Server Error: " + ex.getMessage());
-        ex.printStackTrace();
-
-        // ✅ SECURITY FIX: Do NOT return ex.getMessage() to the client
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "An internal server error occurred. Please try again later.");
+        // 🔒 FIX: Log the actual error server-side, but never send it to the client
+        System.err.println("Internal Error: " + ex.getMessage());
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected internal error occurred. Please try again later.");
     }
 
     private ResponseEntity<Map<String, Object>> build(HttpStatus status, String message) {
