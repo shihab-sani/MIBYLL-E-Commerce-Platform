@@ -27,25 +27,45 @@ public class EmailService {
         this.resend = new Resend(apiKey);
     }
 
-    @Async // Important: Run in a separate thread to not block the main request
+    @Async
     public void sendEmail(String to, String subject, String htmlContent) {
-        // In test mode, override the recipient to comply with resend.dev restrictions
-        String finalRecipient = testMode ? testRecipient : to;
+        String finalRecipient;
+        String finalSubject;
+        String finalHtml;
+
+        if (testMode) {
+            // Resend free tier only allows sending to the account owner's verified email.
+            // We still route to testRecipient but expose the INTENDED recipient in subject + body
+            // so you can verify the routing logic (admin vs customer) is correct.
+            finalRecipient = testRecipient;
+            finalSubject = "[TEST → " + to + "] " + subject;
+            finalHtml =
+                    "<div style=\"background:#fff3cd;border:1px solid #ffc107;padding:12px;" +
+                            "margin-bottom:20px;font-family:monospace;font-size:13px;\">" +
+                            "<strong>⚠️ TEST MODE</strong><br/>" +
+                            "This email was <em>intended</em> for: <strong>" + to + "</strong><br/>" +
+                            "It is being delivered to the test inbox until a domain is purchased." +
+                            "</div>" + htmlContent;
+        } else {
+            finalRecipient = to;
+            finalSubject = subject;
+            finalHtml = htmlContent;
+        }
 
         CreateEmailOptions params = CreateEmailOptions.builder()
                 .from(fromEmail)
                 .to(finalRecipient)
-                .subject(testMode ? "[TEST] " + subject : subject) // Prefix for clarity
-                .html(htmlContent)
+                .subject(finalSubject)
+                .html(finalHtml)
                 .build();
 
         try {
             CreateEmailResponse data = resend.emails().send(params);
-            System.out.println("Email sent to " + finalRecipient + " (ID: " + data.getId() + ")");
+            System.out.println("✅ Email sent to " + finalRecipient
+                    + " (intended: " + to + ") (ID: " + data.getId() + ")");
         } catch (Exception e) {
-            // In a real app, use a proper logger (e.g., SLF4J)
-            System.err.println("Failed to send email to " + finalRecipient + ": " + e.getMessage());
+            System.err.println("❌ Failed to send email to " + finalRecipient
+                    + " (intended: " + to + "): " + e.getMessage());
         }
     }
-
 }
