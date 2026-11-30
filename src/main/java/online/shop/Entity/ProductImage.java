@@ -24,6 +24,8 @@ public class ProductImage {
     @Builder.Default
     private Integer displayOrder = 0;
 
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;

@@ -25,6 +25,7 @@ public class CategoryService {
     private final FileStorageService fileStorageService;
     private final CategoryMapper categoryMapper;
 
+    @Transactional(readOnly = true)
     public List<CategoryDto> getAll() {
         return categoryRepository.findAllByOrderByDisplayOrderAsc().stream()
                 .filter(c -> c.getParent() == null)
@@ -32,6 +33,7 @@ public class CategoryService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public CategoryDtos.CategoryDto getById(UUID id) {
         return categoryMapper.toDto(categoryRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Category not found")));
