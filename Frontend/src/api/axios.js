@@ -18,21 +18,70 @@ api.interceptors.request.use((config) => {
     return config
 })
 
+let isRefreshing = false
+let failedQueue = []
+
+const processQueue = (error, token = null) => {
+    failedQueue.forEach(prom => {
+        if (error) prom.reject(error)
+        else prom.resolve(token)
+    })
+    failedQueue = []
+}
+
 api.interceptors.response.use(
     (res) => res,
-    (err) => {
-        if (err.response?.status === 401 || err.response?.status === 403) {
-            const isAuthEndpoint = err.config?.url?.includes('/auth/login')
-            if (!isAuthEndpoint) {
-                session.clear()
-                // Removed localStorage.clear() to keep it consistent
+    async (err) => {
+        const originalRequest = err.config
+        const isAuthEndpoint = originalRequest.url.includes('/auth/login') || originalRequest.url.includes('/auth/refresh')
 
-                if (!window.location.pathname.startsWith('/login')) {
-                    const currentPath = window.location.pathname + window.location.search
-                    window.location.href = `/login?from=${encodeURIComponent(currentPath)}`
-                }
+        if (err.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
+            if (isRefreshing) {
+                // If refreshing, queue this request until refresh finishes
+                return new Promise(function(resolve, reject) {
+                    failedQueue.push({ resolve, reject })
+                }).then(token => {
+                    originalRequest.headers['Authorization'] = 'Bearer ' + token
+                    return api(originalRequest)
+                }).catch(err => {
+                    return Promise.reject(err)
+                })
+            }
+
+            originalRequest._retry = true
+            isRefreshing = true
+
+            const refreshToken = session.getRefreshToken()
+            if (!refreshToken) {
+                session.clear()
+                window.location.href = '/login'
+                return Promise.reject(err)
+            }
+
+            try {
+                const { data } = await axios.post(`${API_URL}/auth/refresh`, { refreshToken })
+
+                session.set(data.accessToken, data.refreshToken, data)
+
+                api.defaults.headers.common['Authorization'] = 'Bearer ' + data.accessToken
+                originalRequest.headers['Authorization'] = 'Bearer ' + data.accessToken
+
+                processQueue(null, data.accessToken)
+                return api(originalRequest)
+            } catch (refreshError) {
+                processQueue(refreshError, null)
+                session.clear()
+                window.location.href = '/login'
+                return Promise.reject(refreshError)
+            } finally {
+                isRefreshing = false
             }
         }
+
+        if (err.response?.status === 403) {
+            // Handle Forbidden
+        }
+
         return Promise.reject(err)
     }
 )
