@@ -8,7 +8,7 @@ const LS_REMEMBER  = 'mibyll.remember'
 const LS_RATES     = 'mibyll.rates'
 const LS_RATES_TS  = 'mibyll.rates.ts'
 
-const RATES_TTL_MS = 24 * 60 * 60 * 1000 // refresh once a day (API updates daily)
+const RATES_TTL_MS = 24 * 60 * 60 * 1000
 const RATES_URL    = 'https://open.er-api.com/v6/latest/USD'
 
 const LocalizationContext = createContext(null)
@@ -95,7 +95,6 @@ export function LocalizationProvider({ children }) {
                 localStorage.setItem(LS_RATES, JSON.stringify(r))
                 localStorage.setItem(LS_RATES_TS, String(Date.now()))
             } catch {
-                // Fallback: if API fails, use a sensible default so the UI doesn't break
                 if (!cancelled) setRates({ USD: 1, BDT: 123.79 })
             }
         })()
@@ -128,24 +127,22 @@ export function LocalizationProvider({ children }) {
         setShowModal(false)
     }, [])
 
-    /**
-     * Convert a BDT amount to the current country's currency.
-     * The API returns rates relative to USD (e.g., USD: 1, BDT: 123.79).
-     * To convert BDT to Target: (BDT / rate['BDT']) * rate[Target]
-     */
+    // ✅ NEW: Allows re-opening the modal from anywhere
+    const openModal = useCallback(() => {
+        setShowModal(true)
+    }, [])
+
     const convertPrice = useCallback((bdtAmount) => {
         if (bdtAmount == null) return 0
         const target = country?.currency || 'BDT'
         if (target === 'BDT' || !rates) return Number(bdtAmount)
 
-        const bdtRate = rates['BDT'] || 123.79 // Fallback if API is down
+        const bdtRate = rates['BDT'] || 123.79
         const targetRate = rates[target] || 1
 
-        // Convert base BDT to USD, then to target currency
         return (Number(bdtAmount) / bdtRate) * targetRate
     }, [country, rates])
 
-    /** Format a BDT amount as a currency string in the user's locale. */
     const formatPrice = useCallback((bdtAmount) => {
         const amount = convertPrice(bdtAmount)
         const currency = country?.currency || 'BDT'
@@ -175,12 +172,12 @@ export function LocalizationProvider({ children }) {
 
     const value = useMemo(() => ({
         country, language, rates, ready, showModal,
-        setCountry, setLanguage, confirmModal,
+        setCountry, setLanguage, confirmModal, openModal, // ✅ Added openModal
         convertPrice, formatPrice, t,
         countries: COUNTRIES,
         languages: LANGUAGES,
     }), [country, language, rates, ready, showModal,
-        setCountry, setLanguage, confirmModal,
+        setCountry, setLanguage, confirmModal, openModal,
         convertPrice, formatPrice, t])
 
     return (
