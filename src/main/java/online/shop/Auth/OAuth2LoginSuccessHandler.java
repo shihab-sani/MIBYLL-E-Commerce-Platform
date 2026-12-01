@@ -4,11 +4,10 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import online.shop.Entity.RefreshToken;
 import online.shop.Entity.Role;
 import online.shop.Entity.User;
-import online.shop.Repositories.RefreshTokenRepository;
 import online.shop.Repositories.UserRepository;
+import online.shop.Services.RefreshTokenService;
 import online.shop.Services.CustomUserDetailsService;
 import online.shop.Services.JwtService;
 import org.jspecify.annotations.NonNull;
@@ -22,7 +21,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
-import java.time.Instant;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 
@@ -30,13 +30,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
     private final UserRepository userRepository;
-    private final RefreshTokenRepository refreshTokenRepository;
+    private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
     private final PasswordEncoder passwordEncoder;
-
-    @Value("${app.jwt.refresh-expiration-ms}")
-    private long refreshExpirationMs;
 
     @Value("${app.frontend.url:http://localhost:3000}")
     private String frontendUrl;
@@ -49,11 +46,21 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
         String email = oAuth2User.getAttribute("email");
         String name = oAuth2User.getAttribute("name");
 
+        // Only link/create accounts for emails Google has verified; otherwise someone could
+        // sign in as an existing local account using an unverified address.
+        Object verified = oAuth2User.getAttribute("email_verified");
+        if (email == null || !(Boolean.TRUE.equals(verified) || "true".equals(String.valueOf(verified)))) {
+            getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=oauth_email_unverified");
+            return;
+        }
+        email = email.toLowerCase();
+        final String normalizedEmail = email;
+
         // 1. Find or create user in your database
-        User user = userRepository.findByEmail(email).orElseGet(() -> {
+        User user = userRepository.findByEmail(normalizedEmail).orElseGet(() -> {
             User newUser = new User();
-            newUser.setEmail(email);
-            newUser.setFullName(name);
+            newUser.setEmail(normalizedEmail);
+            newUser.setFullName(name != null && !name.isBlank() ? name : normalizedEmail);
             newUser.setRole(Role.ROLE_CUSTOMER);
             newUser.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
             return userRepository.save(newUser);
@@ -65,17 +72,15 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
         String accessToken = jwtService.generateAccessToken(ud,
                 Map.of("role", user.getRole().name(), "uid", user.getId()));
 
-        // 3. Generate and Save Refresh Token
-        refreshTokenRepository.deleteByUser(user); // Invalidate old tokens
-        RefreshToken refreshToken = RefreshToken.builder()
-                .user(user)
-                .token(UUID.randomUUID().toString())
-                .expiryDate(Instant.now().plusMillis(refreshExpirationMs))
-                .build();
-        refreshTokenRepository.save(refreshToken);
+        // 3. Generate and Save Refresh Token (rotates any existing one)
+        String refreshToken = refreshTokenService.issue(user);
 
-        // 4. Redirect to frontend with BOTH tokens
-        String redirectUrl = frontendUrl + "/oauth2/redirect?token=" + accessToken + "&refreshToken=" + refreshToken.getToken();
+        // 4. Redirect to frontend with BOTH tokens.
+        // Tokens go in the URL fragment (#...), which browsers never send to servers or put in
+        // Referer headers, so they don't end up in proxy/access logs.
+        String redirectUrl = frontendUrl + "/oauth2/redirect#token="
+                + URLEncoder.encode(accessToken, StandardCharsets.UTF_8)
+                + "&refreshToken=" + URLEncoder.encode(refreshToken, StandardCharsets.UTF_8);
         getRedirectStrategy().sendRedirect(request, response, redirectUrl);
     }
 }
