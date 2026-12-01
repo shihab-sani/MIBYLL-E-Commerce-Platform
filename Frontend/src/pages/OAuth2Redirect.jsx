@@ -8,7 +8,11 @@ export default function OAuth2Redirect() {
     const location = useLocation();
 
     useEffect(() => {
-        const params = new URLSearchParams(location.search);
+        // Tokens arrive in the URL fragment (#token=...) so they never reach server logs.
+        // Fall back to the query string for compatibility with older backend builds.
+        const params = new URLSearchParams(location.hash ? location.hash.substring(1) : location.search);
+        // Remove tokens from the address bar / browser history right away
+        window.history.replaceState(null, '', location.pathname);
         const token = params.get('token');
         const refreshToken = params.get('refreshToken');
 
