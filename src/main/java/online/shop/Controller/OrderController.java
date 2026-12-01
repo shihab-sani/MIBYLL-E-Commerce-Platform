@@ -64,14 +64,14 @@ public class OrderController {
     }
 
     @PostMapping("/requests/{id}/reply")
-    public ResponseEntity<Void> replyToRequest(@PathVariable UUID id, @RequestBody ReplyRequestDto req) {
-        requestService.reply(id, "CUSTOMER", req.message());
+    public ResponseEntity<Void> replyToRequest(@AuthenticationPrincipal UserDetails ud, @PathVariable UUID id, @RequestBody ReplyRequestDto req) {
+        requestService.customerReply(ud.getUsername(), id, req.message());
         return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/requests/{id}/read")
-    public ResponseEntity<Void> markRead(@PathVariable UUID id) {
-        requestService.markAsRead(id, "CUSTOMER");
+    public ResponseEntity<Void> markRead(@AuthenticationPrincipal UserDetails ud, @PathVariable UUID id) {
+        requestService.customerMarkAsRead(ud.getUsername(), id);
         return ResponseEntity.ok().build();
     }
 
@@ -82,8 +82,8 @@ public class OrderController {
     }
 
     @PatchMapping("/requests/{id}/close")
-    public ResponseEntity<Void> closeRequest(@PathVariable UUID id) {
-        requestService.closeRequest(id);
+    public ResponseEntity<Void> closeRequest(@AuthenticationPrincipal UserDetails ud, @PathVariable UUID id) {
+        requestService.customerCloseRequest(ud.getUsername(), id);
         return ResponseEntity.ok().build();
     }
 
