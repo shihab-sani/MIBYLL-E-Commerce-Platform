@@ -33,8 +33,12 @@ public class RequestService {
 
     @Transactional
     public void createRequest(String email, CreateRequestDto req) {
-        User user = userRepository.findByEmail(email).orElseThrow();
-        Product product = productRepository.findById(req.productId()).orElseThrow();
+        if (req.productId() == null) throw ApiException.badRequest("Product is required");
+        if (req.message() == null || req.message().isBlank()) throw ApiException.badRequest("Message is required");
+
+        User user = userRepository.findByEmail(email).orElseThrow(() -> ApiException.notFound("User not found"));
+        Product product = productRepository.findById(req.productId())
+                .orElseThrow(() -> ApiException.notFound("Product not found"));
 
         CustomerRequest request = CustomerRequest.builder()
                 .user(user).product(product)
@@ -49,8 +53,39 @@ public class RequestService {
         requestRepository.save(request);
     }
 
+    /* ---- customer-facing operations: always verify the request belongs to the caller ---- */
+
+    @Transactional
+    public void customerReply(String email, UUID requestId, String text) {
+        requireOwned(email, requestId);
+        reply(requestId, "CUSTOMER", text);
+    }
+
+    @Transactional
+    public void customerMarkAsRead(String email, UUID requestId) {
+        requireOwned(email, requestId);
+        markAsRead(requestId, "CUSTOMER");
+    }
+
+    @Transactional
+    public void customerCloseRequest(String email, UUID requestId) {
+        requireOwned(email, requestId);
+        closeRequest(requestId);
+    }
+
+    private void requireOwned(String email, UUID requestId) {
+        CustomerRequest req = requestRepository.findById(requestId)
+                .orElseThrow(() -> ApiException.notFound("Request not found"));
+        if (!req.getUser().getEmail().equalsIgnoreCase(email)) {
+            // 404 rather than 403 so request IDs belonging to other users can't be probed
+            throw ApiException.notFound("Request not found");
+        }
+    }
+
     @Transactional
     public void reply(UUID requestId, String role, String text) {
+        if (text == null || text.isBlank()) throw ApiException.badRequest("Message is required");
+
         CustomerRequest req = requestRepository.findById(requestId)
                 .orElseThrow(() -> ApiException.notFound("Request not found"));
 
@@ -77,7 +112,8 @@ public class RequestService {
 
     @Transactional
     public void markAsRead(UUID requestId, String role) {
-        CustomerRequest req = requestRepository.findById(requestId).orElseThrow();
+        CustomerRequest req = requestRepository.findById(requestId)
+                .orElseThrow(() -> ApiException.notFound("Request not found"));
         for (RequestMessage msg : req.getMessages()) {
             if ("CUSTOMER".equals(role) && "ADMIN".equals(msg.getSenderRole())) msg.setReadByCustomer(true);
             if ("ADMIN".equals(role) && "CUSTOMER".equals(msg.getSenderRole())) msg.setReadByAdmin(true);

@@ -29,9 +29,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final CustomUserDetailsService userDetailsService;
     private final RefreshTokenRepository refreshTokenRepository;
-
-    @Value("${app.jwt.refresh-expiration-ms}")
-    private long refreshExpirationMs;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
@@ -79,11 +77,9 @@ public class AuthService {
         User user = refreshToken.getUser();
         UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
 
-        // ROTATION: Delete old token, generate new tokens
-        refreshTokenRepository.delete(refreshToken);
-
+        // ROTATION: issueRefreshToken replaces the token value in place, invalidating the old one
         String newAccessToken = jwtService.generateAccessToken(ud, Map.of("role", user.getRole().name(), "uid", user.getId()));
-        String newRefreshToken = createRefreshToken(user);
+        String newRefreshToken = refreshTokenService.issue(user);
 
         return new TokenRefreshResponse(newAccessToken, newRefreshToken);
     }
@@ -91,21 +87,11 @@ public class AuthService {
     private AuthResponse createAuthResponse(User user) {
         UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
         String accessToken = jwtService.generateAccessToken(ud, Map.of("role", user.getRole().name(), "uid", user.getId()));
-        String refreshToken = createRefreshToken(user);
+        String refreshToken = refreshTokenService.issue(user);
 
         return new AuthResponse(accessToken, refreshToken, "Bearer", user.getId(),
                 user.getFullName(), user.getEmail(), user.getRole().name(),
                 user.getPhone(), user.getAddress());
-    }
-
-    private String createRefreshToken(User user) {
-        refreshTokenRepository.deleteByUser(user); // Remove existing
-        RefreshToken refreshToken = RefreshToken.builder()
-                .user(user)
-                .token(UUID.randomUUID().toString())
-                .expiryDate(Instant.now().plusMillis(refreshExpirationMs))
-                .build();
-        return refreshTokenRepository.save(refreshToken).getToken();
     }
 
     @Transactional(readOnly = true)
@@ -124,10 +110,17 @@ public class AuthService {
         User u = userRepository.findByEmail(email)
                 .orElseThrow(() -> ApiException.notFound("User not found"));
 
-        // ---- email change ----
+        // ---- email change (requires the current password, like a password change) ----
         if (req.email() != null && !req.email().isBlank()
                 && !req.email().equalsIgnoreCase(u.getEmail())) {
-            String newEmail = req.email().toLowerCase();
+            if (req.currentPassword() == null || req.currentPassword().isBlank()
+                    || !passwordEncoder.matches(req.currentPassword(), u.getPassword())) {
+                throw ApiException.badRequest("Current password is required to change your email");
+            }
+            String newEmail = req.email().trim().toLowerCase();
+            if (!newEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+                throw ApiException.badRequest("Invalid email address");
+            }
             if (userRepository.existsByEmail(newEmail)) {
                 throw ApiException.badRequest("Email already in use");
             }
