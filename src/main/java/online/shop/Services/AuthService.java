@@ -8,7 +8,6 @@ import online.shop.Entity.User;
 import online.shop.ExceptionsHandler.ApiException;
 import online.shop.Repositories.RefreshTokenRepository;
 import online.shop.Repositories.UserRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -34,7 +32,7 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest req) {
         if (userRepository.existsByEmail(req.email().toLowerCase())) {
-            throw ApiException.badRequest("Email already registered");
+            throw ApiException.badRequest("Registration failed. Please try a different email or log in.");
         }
 
         User user = User.builder()
@@ -77,11 +75,21 @@ public class AuthService {
         User user = refreshToken.getUser();
         UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
 
-        // ROTATION: issueRefreshToken replaces the token value in place, invalidating the old one
+        // ✅ FIX: Delete the used token immediately (Token Rotation)
+        refreshTokenRepository.delete(refreshToken);
+
         String newAccessToken = jwtService.generateAccessToken(ud, Map.of("role", user.getRole().name(), "uid", user.getId()));
         String newRefreshToken = refreshTokenService.issue(user);
 
         return new TokenRefreshResponse(newAccessToken, newRefreshToken);
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        // ✅ FIX: Added logout endpoint logic
+        if (refreshToken != null) {
+            refreshTokenService.deleteByToken(refreshToken);
+        }
     }
 
     private AuthResponse createAuthResponse(User user) {
@@ -107,41 +115,29 @@ public class AuthService {
 
     @Transactional
     public UserProfile updateProfile(String email, UpdateProfileRequest req) {
-        User u = userRepository.findByEmail(email)
-                .orElseThrow(() -> ApiException.notFound("User not found"));
+        User u = userRepository.findByEmail(email).orElseThrow(() -> ApiException.notFound("User not found"));
 
-        // ---- email change (requires the current password, like a password change) ----
-        if (req.email() != null && !req.email().isBlank()
-                && !req.email().equalsIgnoreCase(u.getEmail())) {
-            if (req.currentPassword() == null || req.currentPassword().isBlank()
-                    || !passwordEncoder.matches(req.currentPassword(), u.getPassword())) {
+        if (req.email() != null && !req.email().isBlank() && !req.email().equalsIgnoreCase(u.getEmail())) {
+            if (req.currentPassword() == null || req.currentPassword().isBlank() || !passwordEncoder.matches(req.currentPassword(), u.getPassword())) {
                 throw ApiException.badRequest("Current password is required to change your email");
             }
             String newEmail = req.email().trim().toLowerCase();
-            if (!newEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
-                throw ApiException.badRequest("Invalid email address");
-            }
-            if (userRepository.existsByEmail(newEmail)) {
-                throw ApiException.badRequest("Email already in use");
-            }
+            if (!newEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) throw ApiException.badRequest("Invalid email address");
+            if (userRepository.existsByEmail(newEmail)) throw ApiException.badRequest("Email already in use");
             u.setEmail(newEmail);
         }
 
-        // ---- password change ----
         if (req.newPassword() != null && !req.newPassword().isBlank()) {
-            if (req.newPassword().length() < 6) {
-                throw ApiException.badRequest("Password must be at least 6 characters");
+            // ✅ FIX: Standardized password rules
+            if (req.newPassword().length() < 8 || req.newPassword().length() > 72) {
+                throw ApiException.badRequest("Password must be 8-72 characters");
             }
-            if (req.currentPassword() == null || req.currentPassword().isBlank()) {
-                throw ApiException.badRequest("Current password is required");
-            }
-            if (!passwordEncoder.matches(req.currentPassword(), u.getPassword())) {
-                throw ApiException.badRequest("Current password is incorrect");
-            }
+            if (req.currentPassword() == null || req.currentPassword().isBlank()) throw ApiException.badRequest("Current password is required");
+            if (!passwordEncoder.matches(req.currentPassword(), u.getPassword())) throw ApiException.badRequest("Current password is incorrect");
             u.setPassword(passwordEncoder.encode(req.newPassword()));
+            refreshTokenService.revokeAll(u); // Revoke tokens on password change
         }
 
-        // ---- simple fields ----
         if (req.fullName() != null && !req.fullName().isBlank()) u.setFullName(req.fullName());
         if (req.phone()    != null) u.setPhone(req.phone());
         if (req.address()  != null && !req.address().isBlank()) u.setAddress(req.address());
@@ -151,11 +147,5 @@ public class AuthService {
 
         userRepository.save(u);
         return getProfile(u.getEmail());
-    }
-
-    @Transactional(readOnly = true)
-    public User getCurrentUser(String email) {
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> ApiException.notFound("User not found"));
     }
 }

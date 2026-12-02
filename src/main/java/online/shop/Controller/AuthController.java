@@ -4,11 +4,13 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.AuthDtos.*;
 import online.shop.Services.AuthService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -28,21 +30,25 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<?> me(@AuthenticationPrincipal UserDetails ud) {
-        if (ud == null) {
-            return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
-                    .body(java.util.Map.of("message", "Unauthorized"));
-        }
+        if (ud == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Unauthorized"));
         return ResponseEntity.ok(authService.getProfile(ud.getUsername()));
     }
 
     @PutMapping("/me")
-    public ResponseEntity<UserProfile> updateMe(@AuthenticationPrincipal UserDetails ud,
-                                                @RequestBody UpdateProfileRequest req) {
+    public ResponseEntity<?> updateMe(@AuthenticationPrincipal UserDetails ud, @RequestBody UpdateProfileRequest req) {
+        if (ud == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Unauthorized"));
         return ResponseEntity.ok(authService.updateProfile(ud.getUsername(), req));
     }
 
     @PostMapping("/refresh")
     public ResponseEntity<TokenRefreshResponse> refresh(@Valid @RequestBody TokenRefreshRequest req) {
         return ResponseEntity.ok(authService.refreshToken(req));
+    }
+
+    // ✅ FIX: Added logout endpoint
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestBody(required = false) TokenRefreshRequest req) {
+        authService.logout(req != null ? req.refreshToken() : null);
+        return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
     }
 }
