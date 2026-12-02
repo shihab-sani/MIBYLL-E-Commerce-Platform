@@ -1,5 +1,6 @@
 package online.shop.Security;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -51,8 +52,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
+        } catch (ExpiredJwtException ex) {
+            // ✅ FIX: Log a clean warning instead of a massive stack trace
+            logger.warn("JWT token expired for request: " + request.getRequestURI());
         } catch (Exception ex) {
-            logger.error("Cannot set user authentication", ex);
+            // Log other errors (e.g., malformed signature) but without the full stack trace unless debugging
+            logger.error("Invalid JWT token: " + ex.getMessage());
         }
 
         filterChain.doFilter(request, response);
