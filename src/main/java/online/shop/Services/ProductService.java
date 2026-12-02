@@ -18,6 +18,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -30,6 +31,8 @@ public class ProductService {
     private final OrderItemRepository orderItemRepository;
     private final CustomerRequestRepository customerRequestRepository;
     private final ProductMapper productMapper;
+    private final ProductReviewRepository reviewRepository;
+    private final WishListRepository wishlistRepository;
 
     /* ------------ PUBLIC READ ------------ */
 
@@ -171,7 +174,7 @@ public class ProductService {
 
         // 4. Determine which variant images were removed during the update
         List<String> newVariantImages = req.variants() != null
-                ? req.variants().stream().map(VariantRequest::imageUrl).filter(url -> url != null).toList()
+                ? req.variants().stream().map(VariantRequest::imageUrl).filter(Objects::nonNull).toList()
                 : List.of();
 
         List<String> variantImagesToDelete = oldVariantImages.stream()
@@ -204,6 +207,9 @@ public class ProductService {
             customerRequestRepository.deleteAll(requests);
         }
         // -------------------------------------
+
+        reviewRepository.deleteByProductId(id);
+        wishlistRepository.deleteByProductId(id);
 
         cartItemRepository.deleteByProductId(id);
         orderItemRepository.nullifyProductReference(id);

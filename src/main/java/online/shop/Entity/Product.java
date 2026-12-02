@@ -80,7 +80,7 @@ public class Product {
     @EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private java.util.List<ProductVariant> variants = new java.util.ArrayList<>();
+    private List<ProductVariant> variants = new ArrayList<>();
 
     @Column(nullable = false)
     @Builder.Default
@@ -91,4 +91,7 @@ public class Product {
     @Column(name = "size")
     @Builder.Default
     private List<String> disabledSizes = new ArrayList<>();
+
+    @Version
+    private Long version;
 }

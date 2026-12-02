@@ -1,5 +1,6 @@
 package online.shop.Controller;
 
+import jakarta.validation.constraints.Max;
 import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.ProductDtos.*;
 import online.shop.DTOs.ReviewDtos;
@@ -27,7 +28,7 @@ public class ProductController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Boolean featured,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(defaultValue = "12") @Max(100) int size,
             @RequestParam(defaultValue = "newest") String sort) {
         return ResponseEntity.ok(productService.search(category, q, featured, page, size, sort));
     }
