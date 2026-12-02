@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
+import { COUNTRIES } from '../data/locations';
 
 export default function Register() {
     const { register } = useAuth()
@@ -67,10 +68,8 @@ export default function Register() {
                         <div>
                             <label className="label-field">Country *</label>
                             <select value={form.country} onChange={e => set('country', e.target.value)} className="input-field">
-                                <option value="Bangladesh">Bangladesh</option>
-                                <option value="India">India</option>
-                                <option value="USA">USA</option>
-                                <option value="UK">UK</option>
+                                {/* ✅ FIX: Use standard ISO codes */}
+                                {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
                             </select>
                         </div>
 

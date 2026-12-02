@@ -18,12 +18,14 @@ export function AuthProvider({ children }) {
                 const { data } = await api.get('/auth/me')
                 setUser(data)
                 setIsAuthenticated(true)
-                // Preserve existing tokens while updating user data
                 session.set(session.getToken(), session.getRefreshToken(), data)
             } catch (err) {
-                session.clear()
-                setUser(null)
-                setIsAuthenticated(false)
+                // ✅ FIX: Only clear session if it's a real auth error, not a network blip
+                if (err.response?.status === 401 || err.response?.status === 403) {
+                    session.clear()
+                    setUser(null)
+                    setIsAuthenticated(false)
+                }
             } finally { setLoading(false) }
         }
 

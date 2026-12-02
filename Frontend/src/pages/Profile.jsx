@@ -54,8 +54,8 @@ export default function Profile() {
         if (pwd.newPassword !== pwd.confirmPassword) {
             toast.error('Passwords do not match'); return
         }
-        if (pwd.newPassword.length < 6) {
-            toast.error('Password must be at least 6 characters'); return
+        if (pwd.newPassword.length < 8) { // ✅ FIX: Match backend 8 char rule
+            toast.error('Password must be at least 8 characters'); return
         }
         setChangingPassword(true)
         try {
@@ -155,7 +155,7 @@ export default function Profile() {
                     <label className="label-field">New Password</label>
                     <input type="password" value={pwd.newPassword}
                            onChange={e => setPwd({ ...pwd, newPassword: e.target.value })}
-                           className="input-field" placeholder="Minimum 6 characters" />
+                           className="input-field" placeholder="Minimum 8 characters" />
                 </div>
 
                 <div>
