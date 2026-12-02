@@ -1,7 +1,7 @@
 # ============================================================
 # Stage 1 — build
 # ============================================================
-FROM node:20.11-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 
 # Copy manifests first — caches dependency layer across source changes
