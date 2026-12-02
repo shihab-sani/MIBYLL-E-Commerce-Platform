@@ -13,4 +13,5 @@ public interface ProductReviewRepository extends JpaRepository<ProductReview, UU
     long countBySeenByAdminFalse();
     long countByUserIdAndSeenByAdminFalse(UUID userId);
     long countByUserIdAndAdminReplyIsNotNullAndSeenByCustomerFalse(UUID userId);
+    void deleteByProductId(UUID id);
 }
