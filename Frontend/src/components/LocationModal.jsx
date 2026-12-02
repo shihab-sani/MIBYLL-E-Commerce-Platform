@@ -13,7 +13,19 @@ export default function LocationModal() {
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
-            <div className="w-full max-w-5xl bg-paper border border-c grid md:grid-cols-2 overflow-hidden shadow-2xl">
+            {/* Added `relative` to the main modal container so we can position the X button */}
+            <div className="w-full max-w-5xl bg-paper border border-c grid md:grid-cols-2 overflow-hidden shadow-2xl relative">
+
+                {/* ✅ NEW: Close Button (X) */}
+                <button
+                    onClick={() => confirmModal(remember)}
+                    className="absolute top-4 right-4 md:top-6 md:right-6 z-50 p-2 text-fg hover:opacity-50 transition-opacity"
+                    aria-label="Close modal"
+                >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
 
                 {/* LEFT — form */}
                 <div className="p-8 md:p-14 flex flex-col justify-center">
