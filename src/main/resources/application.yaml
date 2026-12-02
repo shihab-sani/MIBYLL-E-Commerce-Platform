@@ -16,6 +16,7 @@ spring:
               - email
               - profile
               - openid
+            redirect-uri: "http://localhost:3000/login/oauth2/code/google"
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
@@ -37,3 +38,9 @@ app:
 
 server:
   port: 8080
+  forward-headers-strategy: framework
+  tomcat:
+    remoteip:
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
+      protocol-header-https-value: https
