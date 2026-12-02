@@ -1,6 +1,7 @@
 package online.shop.Controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.CofferDtos;
 import online.shop.DTOs.CustomerDtos.*;
@@ -14,6 +15,7 @@ import online.shop.DTOs.ReviewDtos;
 import online.shop.Entity.SiteSettings;
 import online.shop.Services.*;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -54,6 +56,7 @@ public class AdminController {
     }
 
     @PostMapping("/products")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<ProductDto> createProduct(@AuthenticationPrincipal UserDetails ud,
                                                     @Valid @RequestBody ProductRequest req) {
         ProductDto created = productService.create(req);
@@ -63,6 +66,7 @@ public class AdminController {
     }
 
     @PutMapping("/products/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<ProductDto> updateProduct(@AuthenticationPrincipal UserDetails ud,
                                                     @PathVariable UUID id,
                                                     @Valid @RequestBody ProductRequest req) {
@@ -73,6 +77,7 @@ public class AdminController {
     }
 
     @DeleteMapping("/products/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Void> deleteProduct(@AuthenticationPrincipal UserDetails ud,
                                               @PathVariable UUID id) {
         productService.delete(id);
@@ -82,6 +87,7 @@ public class AdminController {
     }
 
     @PatchMapping("/products/{id}/price")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<ProductDto> updatePrice(@AuthenticationPrincipal UserDetails ud,
                                                   @PathVariable UUID id,
                                                   @Valid @RequestBody PriceUpdateRequest req) {
@@ -92,6 +98,7 @@ public class AdminController {
     }
 
     @PatchMapping("/products/{id}/discount")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<ProductDto> updateDiscount(@AuthenticationPrincipal UserDetails ud,
                                                      @PathVariable UUID id,
                                                      @Valid @RequestBody DiscountUpdateRequest req) {
@@ -102,6 +109,7 @@ public class AdminController {
     }
 
     @PatchMapping("/products/{id}/stock")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<ProductDto> updateStock(@AuthenticationPrincipal UserDetails ud,
                                                   @PathVariable UUID id,
                                                   @Valid @RequestBody StockUpdateRequest req) {
@@ -116,6 +124,7 @@ public class AdminController {
        ============================================================ */
 
     @PostMapping("/categories")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<CategoryDto> createCategory(@AuthenticationPrincipal UserDetails ud,
                                                       @Valid @RequestBody CategoryRequest req) {
         CategoryDto created = categoryService.create(req);
@@ -125,6 +134,7 @@ public class AdminController {
     }
 
     @PutMapping("/categories/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<CategoryDto> updateCategory(@AuthenticationPrincipal UserDetails ud,
                                                       @PathVariable UUID id,
                                                       @Valid @RequestBody CategoryRequest req) {
@@ -135,6 +145,7 @@ public class AdminController {
     }
 
     @DeleteMapping("/categories/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Void> deleteCategory(@AuthenticationPrincipal UserDetails ud,
                                                @PathVariable UUID id) {
         categoryService.delete(id);
@@ -169,11 +180,12 @@ public class AdminController {
     @GetMapping("/orders")
     public ResponseEntity<List<OrderDto>> allOrders(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
+            @RequestParam(defaultValue = "12") @Max(100) int size) {
         return ResponseEntity.ok(orderService.allOrders(page, size));
     }
 
     @PatchMapping("/orders/{id}/status")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<OrderDto> updateOrderStatus(@AuthenticationPrincipal UserDetails ud,
                                                       @PathVariable UUID id,
                                                       @RequestBody StatusUpdateRequest req) {
@@ -184,6 +196,7 @@ public class AdminController {
     }
 
     @PatchMapping("/orders/{id}/approve-refund")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<OrderDto> approveRefund(@AuthenticationPrincipal UserDetails ud, @PathVariable UUID id) {
         OrderDto updated = orderService.approveRefund(id);
         auditService.log(ud.getUsername(), roleOf(ud), "REFUND_APPROVED", "ORDER", String.valueOf(id), null);
@@ -193,6 +206,7 @@ public class AdminController {
     public record RejectionRequest(String reason) {}
 
     @PatchMapping("/orders/{id}/reject-refund")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<OrderDto> rejectRefund(
             @AuthenticationPrincipal UserDetails ud,
             @PathVariable UUID id,
@@ -222,6 +236,7 @@ public class AdminController {
     }
 
     @PostMapping("/banners")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<BannerDto> createBanner(@AuthenticationPrincipal UserDetails ud,
                                                   @Valid @RequestBody BannerRequest req) {
         BannerDto created = bannerService.create(req);
@@ -231,6 +246,7 @@ public class AdminController {
     }
 
     @PutMapping("/banners/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<BannerDto> updateBanner(@AuthenticationPrincipal UserDetails ud,
                                                   @PathVariable UUID id,
                                                   @Valid @RequestBody BannerRequest req) {
@@ -241,6 +257,7 @@ public class AdminController {
     }
 
     @DeleteMapping("/banners/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Void> deleteBanner(@AuthenticationPrincipal UserDetails ud,
                                              @PathVariable UUID id) {
         bannerService.delete(id);
@@ -272,7 +289,7 @@ public class AdminController {
     public ResponseEntity<List<RequestDto>> allRequests() {
         return ResponseEntity.ok(requestService.getAllRequests());
     }
-    
+
     @PatchMapping("/requests/{id}/status")
     public ResponseEntity<RequestDto> updateRequestStatus(
             @AuthenticationPrincipal UserDetails ud,
@@ -311,6 +328,7 @@ public class AdminController {
     }
 
     @PutMapping("/site/footer")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<SiteSettings> updateFooter(@AuthenticationPrincipal UserDetails ud,
                                                      @RequestBody SiteSettings req) {
         SiteSettings updated = siteSettingsService.update(req);
@@ -328,16 +346,19 @@ public class AdminController {
     }
 
     @PostMapping("/coffer")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<CofferDtos.CofferDto> createCoffer(@RequestBody CofferDtos.CofferRequest req) {
         return ResponseEntity.ok(cofferService.create(req));
     }
 
     @PutMapping("/coffer/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<CofferDtos.CofferDto> updateCoffer(@PathVariable UUID id, @RequestBody CofferDtos.CofferRequest req) {
         return ResponseEntity.ok(cofferService.update(id, req));
     }
 
     @DeleteMapping("/coffer/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Void> deleteCoffer(@PathVariable UUID id) {
         cofferService.delete(id);
         return ResponseEntity.noContent().build();
@@ -365,6 +386,7 @@ public class AdminController {
     }
 
     @DeleteMapping("/reviews/{reviewId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Void> deleteReview(@PathVariable UUID reviewId) {
         reviewService.deleteReviewByAdmin(reviewId);
         return ResponseEntity.ok().build();

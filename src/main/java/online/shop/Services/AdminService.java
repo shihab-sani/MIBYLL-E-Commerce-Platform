@@ -39,7 +39,7 @@ public class AdminService {
                 .toList();
 
         BigDecimal totalRevenue = validOrders.stream()
-                .map(o -> o.getTotalAmount().subtract(o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO))
+                .map(Order::getTotalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long pending = orders.stream().filter(o -> o.getStatus() == OrderStatus.PENDING).count();
