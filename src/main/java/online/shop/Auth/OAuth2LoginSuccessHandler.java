@@ -18,7 +18,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -39,15 +38,13 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
     private String frontendUrl;
 
     @Override
-    @Transactional
+    // ✅ FIX: Removed @Transactional. The RefreshTokenService.issue() handles its own transaction.
     public void onAuthenticationSuccess(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
         assert oAuth2User != null;
         String email = oAuth2User.getAttribute("email");
         String name = oAuth2User.getAttribute("name");
 
-        // Only link/create accounts for emails Google has verified; otherwise someone could
-        // sign in as an existing local account using an unverified address.
         Object verified = oAuth2User.getAttribute("email_verified");
         if (email == null || !(Boolean.TRUE.equals(verified) || "true".equals(String.valueOf(verified)))) {
             getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=oauth_email_unverified");
@@ -56,7 +53,6 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
         email = email.toLowerCase();
         final String normalizedEmail = email;
 
-        // 1. Find or create user in your database
         User user = userRepository.findByEmail(normalizedEmail).orElseGet(() -> {
             User newUser = new User();
             newUser.setEmail(normalizedEmail);
@@ -68,16 +64,11 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 
         UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
 
-        // 2. Generate Access Token
         String accessToken = jwtService.generateAccessToken(ud,
                 Map.of("role", user.getRole().name(), "uid", user.getId()));
 
-        // 3. Generate and Save Refresh Token (rotates any existing one)
         String refreshToken = refreshTokenService.issue(user);
 
-        // 4. Redirect to frontend with BOTH tokens.
-        // Tokens go in the URL fragment (#...), which browsers never send to servers or put in
-        // Referer headers, so they don't end up in proxy/access logs.
         String redirectUrl = frontendUrl + "/oauth2/redirect#token="
                 + URLEncoder.encode(accessToken, StandardCharsets.UTF_8)
                 + "&refreshToken=" + URLEncoder.encode(refreshToken, StandardCharsets.UTF_8);
