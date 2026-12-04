@@ -12,17 +12,31 @@ export default function Login() {
     const [form, setForm] = useState({ email: '', password: '' })
     const [loading, setLoading] = useState(false)
     const [showPassword, setShowPassword] = useState(false) // <-- Added state
+    const [turnstileToken, setTurnstileToken] = useState('');
+    const [showCaptcha, setShowCaptcha] = useState(false);
 
     const submit = async (e) => {
-        e.preventDefault()
-        setLoading(true)
+        e.preventDefault();
+        const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
+
+        if (!token) {
+            toast.error('Please complete the CAPTCHA');
+            return;
+        }
+
+        setLoading(true);
         try {
-            const data = await login(form.email, form.password)
-            toast.success(`Welcome back, ${data.fullName.split(' ')[0]}`)
-            navigate(data.role === 'ROLE_ADMIN' ? '/admin' : from, { replace: true })
+            // ✅ Pass the token to the backend
+            const data = await login(form.email, form.password, token);
+            toast.success(`Welcome back, ${data.fullName.split(' ')[0]}`);
+            navigate(data.role === 'ROLE_ADMIN' ? '/admin' : from, { replace: true });
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Login failed')
-        } finally { setLoading(false) }
+            toast.error(err.response?.data?.message || 'Login failed');
+            // Reset Turnstile on failure
+            if (window.turnstile) window.turnstile.reset();
+        } finally {
+            setLoading(false);
+        }
     }
 
     const handleGoogleLogin = () => {
@@ -81,6 +95,12 @@ export default function Login() {
                             </button>
                         </div>
                     </div>
+
+                    <div
+                        className="cf-turnstile"
+                        data-sitekey="YOUR_CLOUDFLARE_SITE_KEY"
+                        data-theme="dark" // Optional: matches your luxury dark theme
+                    ></div>
 
                     <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
                         {loading ? 'Signing in…' : 'Sign In'}

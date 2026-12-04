@@ -37,6 +37,7 @@ import AuditLog from './pages/admin/AuditLog'
 import Requests from './pages/admin/Requests'
 import AdminCoffer from './pages/admin/AdminCoffer'
 import Coffer from './pages/Coffer'
+import TurnstileVerifier from "./components/TurnstileVerifier.jsx";
 
 function ScrollToTop() {
     const { pathname } = useLocation()
@@ -52,6 +53,7 @@ export default function App() {
     return (
         <WishlistProvider>
             <ConfirmProvider>
+                <TurnstileVerifier />
                 <ScrollToTop />
                 <Routes>
                     {/* ADMIN — separate layout */}

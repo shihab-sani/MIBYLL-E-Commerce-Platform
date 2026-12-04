@@ -32,21 +32,28 @@ export function AuthProvider({ children }) {
         initializeAuth()
     }, [])
 
-    const login = async (email, password) => {
-        const { data } = await api.post('/auth/login', { email, password })
-        session.set(data.token, data.refreshToken, data) // <-- PASS BOTH TOKENS
-        setUser(data)
-        setIsAuthenticated(true)
-        return data
-    }
+    const login = async (email, password, turnstileToken) => {
+        const { data } = await api.post('/auth/login', {
+            email,
+            password,
+            turnstileToken // ✅ Include the token
+        });
+        session.set(data.token, data.refreshToken, data);
+        setUser(data);
+        setIsAuthenticated(true);
+        return data;
+    };
 
-    const register = async (formData) => {
-        const { data } = await api.post('/auth/register', formData)
-        session.set(data.token, data.refreshToken, data) // <-- PASS BOTH TOKENS
-        setUser(data)
-        setIsAuthenticated(true)
-        return data
-    }
+    const register = async (formData, turnstileToken) => {
+        const { data } = await api.post('/auth/register', {
+            ...formData,
+            turnstileToken // ✅ Include the token
+        });
+        session.set(data.token, data.refreshToken, data);
+        setUser(data);
+        setIsAuthenticated(true);
+        return data;
+    };
 
     const logout = () => {
         session.clear()
