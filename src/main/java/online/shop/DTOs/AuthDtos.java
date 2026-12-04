@@ -15,12 +15,14 @@ public class AuthDtos {
             @NotBlank(message = "Address is required") String address,
             String country,
             String city,
-            String zipCode
+            String zipCode,
+            @NotBlank(message = "CAPTCHA verification is required") String turnstileToken
     ) {}
 
     public record LoginRequest(
             @NotBlank @Email String email,
-            @NotBlank String password
+            @NotBlank String password,
+            @NotBlank(message = "CAPTCHA verification is required") String turnstileToken
     ) {}
 
     public record AuthResponse(

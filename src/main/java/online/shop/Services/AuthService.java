@@ -64,11 +64,11 @@ public class AuthService {
 
     @Transactional
     public TokenRefreshResponse refreshToken(TokenRefreshRequest req) {
-        RefreshToken refreshToken = refreshTokenRepository.findByToken(req.refreshToken())
+        RefreshToken refreshToken = refreshTokenService.findByRawToken(req.refreshToken())
                 .orElseThrow(() -> ApiException.badRequest("Invalid refresh token"));
 
         if (refreshToken.getExpiryDate().isBefore(Instant.now())) {
-            refreshTokenRepository.delete(refreshToken);
+            refreshTokenService.deleteByToken(req.refreshToken());
             throw ApiException.badRequest("Refresh token expired. Please log in again.");
         }
 
@@ -76,7 +76,7 @@ public class AuthService {
         UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
 
         // ✅ FIX: Delete the used token immediately (Token Rotation)
-        refreshTokenRepository.delete(refreshToken);
+        refreshTokenService.deleteByToken(req.refreshToken());
 
         String newAccessToken = jwtService.generateAccessToken(ud, Map.of("role", user.getRole().name(), "uid", user.getId()));
         String newRefreshToken = refreshTokenService.issue(user);
@@ -86,10 +86,7 @@ public class AuthService {
 
     @Transactional
     public void logout(String refreshToken) {
-        // ✅ FIX: Added logout endpoint logic
-        if (refreshToken != null) {
-            refreshTokenService.deleteByToken(refreshToken);
-        }
+        refreshTokenService.deleteByToken(refreshToken);
     }
 
     private AuthResponse createAuthResponse(User user) {
