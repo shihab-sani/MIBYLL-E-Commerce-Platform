@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -32,14 +33,16 @@ public class AdminService {
     @Transactional(readOnly = true)
     public DashboardResponse getDashboard() {
 
-        List<Order> orders = orderRepository.findAll();
+        LocalDateTime oneYearAgo = LocalDateTime.now().minusMonths(13);
+        List<Order> orders = orderRepository.findByCreatedAtAfter(oneYearAgo);
 
         List<Order> validOrders = orders.stream()
                 .filter(o -> o.getStatus() != OrderStatus.CANCELLED && o.getStatus() != OrderStatus.REFUNDED)
                 .toList();
 
+        // ✅ FIX: Subtract shipping cost to only count product prices
         BigDecimal totalRevenue = validOrders.stream()
-                .map(Order::getTotalAmount)
+                .map(o -> o.getTotalAmount().subtract(o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long pending = orders.stream().filter(o -> o.getStatus() == OrderStatus.PENDING).count();
@@ -64,8 +67,12 @@ public class AdminService {
             YearMonth ym = start.plusMonths(i);
             String key = ym.format(DateTimeFormatter.ofPattern("yyyy-MM"));
             List<Order> list = byMonth.getOrDefault(key, List.of());
-            BigDecimal rev = list.stream().map(Order::getTotalAmount)
+
+            // ✅ FIX: Subtract shipping cost here as well for consistency
+            BigDecimal rev = list.stream()
+                    .map(o -> o.getTotalAmount().subtract(o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
+
             monthly.add(new MonthlySales(key, rev, list.size()));
         }
 
@@ -109,10 +116,10 @@ public class AdminService {
         for (User c : customers) {
             List<Order> orders = orderRepository.findByUserIdOrderByCreatedAtDesc(c.getId());
 
-            // FIX: Filter out both CANCELLED and REFUNDED orders
+            // ✅ FIX: Exclude shipping from the customer's total spent calculation
             BigDecimal spent = orders.stream()
                     .filter(o -> o.getStatus() != OrderStatus.CANCELLED && o.getStatus() != OrderStatus.REFUNDED)
-                    .map(Order::getTotalAmount)
+                    .map(o -> o.getTotalAmount().subtract(o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             List<OrderDto> orderDtos = orders.stream()

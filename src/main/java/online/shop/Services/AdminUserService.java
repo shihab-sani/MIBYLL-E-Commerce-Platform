@@ -18,6 +18,7 @@ import java.util.UUID;
 public class AdminUserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional(readOnly = true)
     public List<SubAdminDto> listSubAdmins() {
@@ -62,6 +63,7 @@ public class AdminUserService {
         if (u.getEmail().equalsIgnoreCase(requesterEmail)) {
             throw ApiException.badRequest("You cannot delete your own account");
         }
+        refreshTokenService.revokeAll(u);
         userRepository.delete(u);
     }
 }

@@ -1,6 +1,7 @@
 package online.shop.Controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.AdminUserDtos.*;
 import online.shop.DTOs.AuditLogDtos.*;
@@ -62,7 +63,7 @@ public class AdminUserController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<AuditLogDto>> auditLog(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
+            @RequestParam(defaultValue = "50") @Max(100) int size) {
         return ResponseEntity.ok(auditService.list(page, size));
     }
 }
