@@ -16,7 +16,7 @@ spring:
               - email
               - profile
               - openid
-            redirect-uri: "http://localhost:3000/login/oauth2/code/google"
+            redirect-uri: "${app.frontend.url}/login/oauth2/code/google"
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
@@ -32,9 +32,7 @@ app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,https://mibyll.com,https://www.mibyll.com}
   jwt:
-    secret: ${APP_JWT_SECRET:ChangeMeInProductionToALongRandomString!}
-    access-expiration-ms: 900000       # 15 minutes
-    refresh-expiration-ms: 604800000   # 7 days
+    secret: ${APP_JWT_SECRET}
 
 server:
   port: 8080
