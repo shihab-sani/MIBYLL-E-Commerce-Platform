@@ -99,8 +99,11 @@ public class ReviewService {
 
     private String maskName(String name) {
         if (name == null || name.isBlank()) return "Anonymous";
-        String[] parts = name.split(" ");
-        if (parts.length > 1) return parts[0] + " " + parts[1].charAt(0) + ".";
+        // ✅ FIX: Split by any whitespace, ignoring empty strings
+        String[] parts = name.trim().split("\\s+");
+        if (parts.length > 1) {
+            return parts[0] + " " + parts[1].charAt(0) + ".";
+        }
         return parts[0];
     }
 

@@ -150,12 +150,15 @@ public class RequestService {
 
     @Transactional
     public RequestDto updateStatus(UUID id, String status) {
-        // FIXED: Changed ProductRequest to CustomerRequest
         CustomerRequest req = requestRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Request not found"));
 
-        req.setStatus(status);
+        String upper = status.toUpperCase();
+        if (!upper.equals("PENDING") && !upper.equals("REPLIED") && !upper.equals("CLOSED")) {
+            throw ApiException.badRequest("Invalid request status.");
+        }
 
+        req.setStatus(upper);
         return requestMapper.toDto(requestRepository.save(req));
     }
 
