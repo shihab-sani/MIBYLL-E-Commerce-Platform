@@ -9,7 +9,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.MessageDigest;
 import java.time.Instant;
+import java.util.Base64;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -22,18 +25,36 @@ public class RefreshTokenService {
 
     @Transactional
     public String issue(User user) {
-        // ✅ FIX: We no longer delete old tokens here. Multi-device support is allowed.
+        String rawToken = UUID.randomUUID().toString();
+        String hashedToken = hashToken(rawToken); // ✅ Hash before saving
+
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
-                .token(UUID.randomUUID().toString())
+                .token(hashedToken)
                 .expiryDate(Instant.now().plusMillis(refreshExpirationMs))
                 .build();
-        return refreshTokenRepository.save(refreshToken).getToken();
+        refreshTokenRepository.save(refreshToken);
+        return rawToken; // Return raw token to the client
+    }
+
+    public String hashToken(String token) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(hash);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to hash token", e);
+        }
+    }
+
+    public Optional<RefreshToken> findByRawToken(String rawToken) {
+        return refreshTokenRepository.findByToken(hashToken(rawToken));
     }
 
     @Transactional
-    public void deleteByToken(String token) {
-        refreshTokenRepository.findByToken(token).ifPresent(refreshTokenRepository::delete);
+    public void deleteByToken(String rawToken) {
+        if (rawToken == null) return;
+        refreshTokenRepository.findByToken(hashToken(rawToken)).ifPresent(refreshTokenRepository::delete);
     }
 
     @Transactional

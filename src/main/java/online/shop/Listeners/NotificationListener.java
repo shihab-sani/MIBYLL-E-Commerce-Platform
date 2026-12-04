@@ -5,8 +5,10 @@ import online.shop.Entity.*;
 import online.shop.Events.*;
 import online.shop.Repositories.UserRepository;
 import online.shop.Services.EmailService;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.web.util.HtmlUtils;
 
 @Component
 @RequiredArgsConstructor
@@ -14,29 +16,26 @@ public class NotificationListener {
     private final EmailService emailService;
     private final UserRepository userRepository;
 
-    // Helper to get the admin's email
     private String getAdminEmail() {
         return userRepository.findFirstByRole(Role.ROLE_ADMIN)
                 .map(User::getEmail)
-                .orElse("admin@yourstore.com"); // Fallback
+                .orElse("admin@yourstore.com");
     }
 
     // ========== ORDER NOTIFICATIONS ==========
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onNewOrder(NewOrderEvent event) {
         Order order = event.order();
-        // Notify Admin
         emailService.sendEmail(getAdminEmail(),
                 "New Order Placed: #" + order.getOrderNumber(),
-                "<p>A new order has been placed by " + order.getUser().getFullName() + ".</p>");
-        // Notify Customer
+                "<p>A new order has been placed by " + HtmlUtils.htmlEscape(order.getUser().getFullName()) + ".</p>");
         emailService.sendEmail(order.getUser().getEmail(),
                 "Your Mibyll Order Confirmation",
                 "<p>Thank you for your order #" + order.getOrderNumber() + "!</p>");
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onOrderStatusChanged(OrderStatusChangedEvent event) {
         Order order = event.order();
         emailService.sendEmail(order.getUser().getEmail(),
@@ -44,28 +43,26 @@ public class NotificationListener {
                 "<p>Your order status has been updated to <strong>" + order.getStatus() + "</strong>.</p>");
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onOrderCancelled(OrderCancelledEvent event) {
         Order order = event.order();
-        // Notify Admin
         emailService.sendEmail(getAdminEmail(),
                 "Order Cancelled: #" + order.getOrderNumber(),
                 "<p>Order #" + order.getOrderNumber() + " was cancelled.</p>");
-        // Notify Customer
         emailService.sendEmail(order.getUser().getEmail(),
                 "Your Order Has Been Cancelled",
                 "<p>Your order #" + order.getOrderNumber() + " has been cancelled.</p>");
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onRefundRequested(RefundRequestedEvent event) {
         Order order = event.order();
         emailService.sendEmail(getAdminEmail(),
                 "Refund Requested for Order #" + order.getOrderNumber(),
-                "<p>A refund has been requested. Reason: " + order.getRefundReason() + "</p>");
+                "<p>A refund has been requested. Reason: " + HtmlUtils.htmlEscape(order.getRefundReason()) + "</p>");
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onRefundStatusUpdated(RefundStatusUpdatedEvent event) {
         Order order = event.order();
         String status = order.isRefundApproved() ? "Approved" : "Rejected";
@@ -74,7 +71,7 @@ public class NotificationListener {
                 "<p>The status of your refund for order #" + order.getOrderNumber() + " is: <strong>" + status + "</strong>.</p>");
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onRefundCancelUpdated(RefundCancelEvent event) {
         Order order = event.order();
         emailService.sendEmail(order.getUser().getEmail(),
@@ -83,51 +80,54 @@ public class NotificationListener {
                         "<p>You can request a refund again within <strong>2 days</strong> (if previously rejected) or <strong>3 days</strong> from delivery.</p>");
     }
 
-    // ========== INQUIRY (FEATURED PRODUCT) NOTIFICATIONS ==========
+    // ========== INQUIRY NOTIFICATIONS ==========
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onNewInquiry(NewInquiryEvent event) {
         CustomerRequest request = event.request();
-        // Get the first message string
-        String messageText = request.getMessages().isEmpty() ? "" : request.getMessages().get(0).getMessage();
+
+        // ✅ FIX: Escape ONLY when building the HTML string, not before.
+        String rawMessage = request.getMessages().isEmpty() ? "" : request.getMessages().get(0).getMessage();
+        String escapedMessage = HtmlUtils.htmlEscape(rawMessage);
 
         emailService.sendEmail(getAdminEmail(),
-                "New Inquiry for " + request.getProduct().getName(),
-                "<p>New inquiry from " + request.getUser().getFullName() + ":</p><p><em>\"" + messageText + "\"</em></p>");
+                "New Inquiry for " + HtmlUtils.htmlEscape(request.getProduct().getName()),
+                "<p>New inquiry from " + HtmlUtils.htmlEscape(request.getUser().getFullName()) + ":</p>" +
+                        "<p><em>\"" + escapedMessage + "\"</em></p>");
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onInquiryReplied(InquiryRepliedEvent event) {
         CustomerRequest request = event.request();
         emailService.sendEmail(request.getUser().getEmail(),
-                "Reply to your inquiry about " + request.getProduct().getName(),
+                "Reply to your inquiry about " + HtmlUtils.htmlEscape(request.getProduct().getName()),
                 "<p>You have a new reply from the Mibyll team.</p>");
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onCloseInquiry(CloseInquiryEvent event) {
         CustomerRequest request = event.request();
         emailService.sendEmail(request.getUser().getEmail(),
                 "Your Inquiry has been Closed",
-                "<p>Your inquiry regarding <strong>" + request.getProduct().getName() + "</strong> has been marked as closed.</p>" +
+                "<p>Your inquiry regarding <strong>" + HtmlUtils.htmlEscape(request.getProduct().getName()) + "</strong> has been marked as closed.</p>" +
                         "<p>If you need further assistance, please send a new inquiry from the product page.</p>");
     }
 
     // ========== REVIEW NOTIFICATIONS ==========
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onNewReview(NewReviewEvent event) {
         ProductReview review = event.review();
         emailService.sendEmail(getAdminEmail(),
-                "New Review on " + review.getProduct().getName(),
-                "<p>" + review.getUser().getFullName() + " left a " + review.getRating() + "-star review.</p>");
+                "New Review on " + HtmlUtils.htmlEscape(review.getProduct().getName()),
+                "<p>" + HtmlUtils.htmlEscape(review.getUser().getFullName()) + " left a " + review.getRating() + "-star review.</p>");
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onReviewReplied(ReviewRepliedEvent event) {
         ProductReview review = event.review();
         emailService.sendEmail(review.getUser().getEmail(),
-                "Reply to your review on " + review.getProduct().getName(),
+                "Reply to your review on " + HtmlUtils.htmlEscape(review.getProduct().getName()),
                 "<p>The Mibyll team has replied to your review.</p>");
     }
 }

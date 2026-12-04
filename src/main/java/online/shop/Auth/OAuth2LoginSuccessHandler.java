@@ -38,7 +38,6 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
     private String frontendUrl;
 
     @Override
-    // ✅ FIX: Removed @Transactional. The RefreshTokenService.issue() handles its own transaction.
     public void onAuthenticationSuccess(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
         assert oAuth2User != null;
@@ -53,14 +52,26 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
         email = email.toLowerCase();
         final String normalizedEmail = email;
 
-        User user = userRepository.findByEmail(normalizedEmail).orElseGet(() -> {
-            User newUser = new User();
-            newUser.setEmail(normalizedEmail);
-            newUser.setFullName(name != null && !name.isBlank() ? name : normalizedEmail);
-            newUser.setRole(Role.ROLE_CUSTOMER);
-            newUser.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
-            return userRepository.save(newUser);
-        });
+        User user = userRepository.findByEmail(normalizedEmail).orElse(null);
+
+        if (user != null) {
+            // ✅ FIX: Check oauth2Provider. If it's null, it's a local account, so block pre-hijacking.
+            if (user.getOauth2Provider() == null) {
+                getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=email_already_registered");
+                return;
+            }
+        } else {
+            // Create new user
+            user = new User();
+            user.setEmail(normalizedEmail);
+            user.setFullName(name != null && !name.isBlank() ? name : normalizedEmail);
+            user.setRole(Role.ROLE_CUSTOMER);
+            user.setOauth2Provider("google");
+
+            // ✅ FIX: Hash the dummy password so it's not plaintext in the DB
+            user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+            user = userRepository.save(user);
+        }
 
         UserDetails ud = userDetailsService.loadUserByUsername(user.getEmail());
 
