@@ -53,8 +53,7 @@ public class FileController {
         Path target = uploadDir.resolve(filename);
         Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
 
-        String base = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        String url = base + "/uploads/" + filename;
+        String url = "/uploads/" + filename;
 
         return ResponseEntity.ok(Map.of("url", url, "filename", filename));
     }

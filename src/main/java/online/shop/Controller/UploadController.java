@@ -2,18 +2,16 @@ package online.shop.Controller;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,6 +19,11 @@ import java.util.UUID;
 @RequestMapping("/api/upload")
 public class UploadController {
     private final Path uploadDir;
+
+    // ✅ FIX: Same allowlist as FileController
+    private static final List<String> ALLOWED_EXTENSIONS = Arrays.asList(
+            "jpg", "jpeg", "png", "webp", "gif", "mp4", "webm"
+    );
 
     public UploadController(@Value("${app.upload.dir:uploads}") String dir) throws IOException {
         this.uploadDir = Paths.get(dir).toAbsolutePath().normalize();
@@ -33,20 +36,23 @@ public class UploadController {
             return ResponseEntity.badRequest().body(Map.of("message", "Empty file"));
         }
 
-        String contentType = file.getContentType();
-        if (contentType == null || !(contentType.startsWith("image/") || contentType.startsWith("video/"))) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Only image or video files are allowed"));
+        String original = file.getOriginalFilename();
+        if (original == null || !original.contains(".")) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Invalid file name"));
         }
 
-        String original = file.getOriginalFilename() == null ? "file" : file.getOriginalFilename();
-        String ext = original.contains(".") ? original.substring(original.lastIndexOf('.')).toLowerCase() : "";
+        // ✅ FIX: Validate extension instead of relying on Content-Type
+        String ext = original.substring(original.lastIndexOf('.') + 1).toLowerCase();
+        if (!ALLOWED_EXTENSIONS.contains(ext)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "File type not allowed."));
+        }
 
-        String filename = UUID.randomUUID().toString().replace("-", "") + ext;
+        String filename = UUID.randomUUID().toString().replace("-", "") + "." + ext;
         Path target = uploadDir.resolve(filename);
         Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
 
-        String base = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        String url = base + "/uploads/" + filename;
+        // ✅ FIX: Return relative URL
+        String url = "/uploads/" + filename;
 
         return ResponseEntity.ok(Map.of("url", url, "filename", filename));
     }
