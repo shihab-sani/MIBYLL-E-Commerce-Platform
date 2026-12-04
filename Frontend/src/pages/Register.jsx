@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
-import { COUNTRIES } from '../data/locations';
+import { COUNTRIES, COUNTRY_CITIES } from '../data/locations'
 
 export default function Register() {
     const { register } = useAuth()
@@ -10,8 +10,9 @@ export default function Register() {
 
     const [form, setForm] = useState({
         fullName: '', email: '', password: '', phone: '',
-        address: '', country: 'Bangladesh', city: 'Dhaka', zipCode: ''
+        address: '', country: 'BD', city: 'Dhaka', zipCode: ''
     })
+
     const [loading, setLoading] = useState(false)
     const [showPassword, setShowPassword] = useState(false) // <-- Added state
 
@@ -67,19 +68,30 @@ export default function Register() {
 
                         <div>
                             <label className="label-field">Country *</label>
-                            <select value={form.country} onChange={e => set('country', e.target.value)} className="input-field">
-                                {/* ✅ FIX: Use standard ISO codes */}
+                            <select
+                                value={form.country}
+                                onChange={e => {
+                                    set('country', e.target.value)
+                                    set('city', '') // Reset city when country changes
+                                }}
+                                className="input-field"
+                            >
                                 {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
                             </select>
                         </div>
 
                         <div>
                             <label className="label-field">City *</label>
-                            <select value={form.city} onChange={e => set('city', e.target.value)} className="input-field">
-                                <option value="Dhaka">Dhaka</option>
-                                <option value="Chittagong">Chittagong</option>
-                                <option value="Sylhet">Sylhet</option>
-                            </select>
+                            {COUNTRY_CITIES[form.country]?.length > 0 ? (
+                                <select value={form.city} onChange={e => set('city', e.target.value)} className="input-field">
+                                    <option value="">Select City</option>
+                                    {COUNTRY_CITIES[form.country].map(city => (
+                                        <option key={city} value={city}>{city}</option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <input required value={form.city} onChange={e => set('city', e.target.value)} className="input-field" placeholder="Enter city name" />
+                            )}
                         </div>
 
                         <div className="md:col-span-2">
