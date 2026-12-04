@@ -10,4 +10,5 @@ import java.util.UUID;
 public interface WishListRepository extends JpaRepository<WishListItem, UUID> {
     List<WishListItem> findByUserIdOrderByCreatedAtDesc(UUID userId);
     Optional<WishListItem> findByUserIdAndProductId(UUID userId, UUID productId);
+    void deleteByProductId(UUID id);
 }

@@ -16,8 +16,6 @@ import online.shop.Repositories.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -50,6 +48,18 @@ public class CartService {
 
         String size = req.size() == null ? "" : req.size();
         String variant = req.variantName() == null ? "" : req.variantName();
+
+        if (!size.isEmpty() && product.getSizeType() != null && !product.getSizeType().equals("NONE")) {
+            // check if disabled
+            if (product.getDisabledSizes().contains(size)) {
+                throw ApiException.badRequest("This size is currently unavailable.");
+            }
+        }
+
+        if (!variant.isEmpty() && !product.getVariants().isEmpty()) {
+            boolean valid = product.getVariants().stream().anyMatch(v -> v.getName().equals(variant));
+            if (!valid) throw ApiException.badRequest("Invalid variant selected.");
+        }
 
         CartItem existing = cartItemRepository
                 .findByCartIdAndProductIdAndSizeAndVariantName(cart.getId(), product.getId(), size, variant)
@@ -89,6 +99,18 @@ public class CartService {
 
         String targetSize = (newSize == null || newSize.isBlank()) ? item.getSize() : newSize;
         String targetVariant = (newVariant == null || newVariant.isBlank()) ? item.getVariantName() : newVariant;
+
+        // ✅ FIX: Validate size and variant here as well!
+        Product product = item.getProduct();
+        if (!targetSize.isEmpty() && product.getSizeType() != null && !product.getSizeType().equals("NONE")) {
+            if (product.getDisabledSizes().contains(targetSize)) {
+                throw ApiException.badRequest("This size is currently unavailable.");
+            }
+        }
+        if (!targetVariant.isEmpty() && !product.getVariants().isEmpty()) {
+            boolean valid = product.getVariants().stream().anyMatch(v -> v.getName().equals(targetVariant));
+            if (!valid) throw ApiException.badRequest("Invalid variant selected.");
+        }
 
         boolean isChanging = !targetSize.equals(item.getSize()) || !targetVariant.equals(item.getVariantName());
 
