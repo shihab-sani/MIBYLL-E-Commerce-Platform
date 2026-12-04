@@ -39,7 +39,6 @@ public class OrderService {
                 .orElseThrow(() -> ApiException.notFound("Admin not found"));
 
         SiteSettings settings = siteSettingsService.get();
-
         Cart cart = cartService.getOrCreateCart(user);
 
         if (cart.getItems().isEmpty()) {
@@ -49,6 +48,7 @@ public class OrderService {
         String adminCountry = admin.getCountry() != null ? admin.getCountry() : "BD";
         String adminCity = admin.getCity() != null ? admin.getCity() : "Dhaka";
 
+        // ✅ FIX: Use the request's country/city (the checkout form) for both calculation and saving
         String reqCountry = req.country() != null ? req.country() : "BD";
         String reqCity = req.city() != null ? req.city() : "";
 
@@ -56,7 +56,6 @@ public class OrderService {
         BigDecimal domesticRate = settings.getDomesticDeliveryCharge() != null ? settings.getDomesticDeliveryCharge() : new BigDecimal("120");
         BigDecimal internationalRate = settings.getInternationalDeliveryCharge() != null ? settings.getInternationalDeliveryCharge() : new BigDecimal("3500");
 
-        // Calculate Shipping
         BigDecimal shippingCost;
         if (!adminCountry.equalsIgnoreCase(reqCountry)) {
             shippingCost = internationalRate;
@@ -67,13 +66,13 @@ public class OrderService {
         }
 
         Order order = Order.builder()
-                .orderNumber("ORD-" + System.currentTimeMillis())
+                .orderNumber("ORD-" + UUID.randomUUID().toString().split("-")[0].toUpperCase())
                 .user(user)
                 .shippingAddress(req.shippingAddress())
                 .phone(req.phone())
                 .paymentMethod(req.paymentMethod() == null ? "COD" : req.paymentMethod())
-                .country(req.country())
-                .city(req.city())
+                .country(reqCountry) // ✅ Saved exactly what was requested
+                .city(reqCity)       // ✅ Saved exactly what was requested
                 .zipCode(req.zipCode())
                 .shippingCost(shippingCost)
                 .status(OrderStatus.PENDING)
@@ -83,6 +82,10 @@ public class OrderService {
 
         for (CartItem ci : cart.getItems()) {
             Product p = ci.getProduct();
+
+            if (!p.isActive()) {
+                throw ApiException.badRequest("Product " + p.getName() + " is no longer available.");
+            }
 
             if (p.getStockQuantity() < ci.getQuantity()) {
                 throw ApiException.badRequest("Insufficient stock for " + p.getName());
@@ -95,7 +98,7 @@ public class OrderService {
                     .order(order)
                     .product(p)
                     .productName(p.getName())
-                    .imageUrl(p.getImages().isEmpty() ? null : p.getImages().get(0).getImageUrl())
+                    .imageUrl(p.getImages().isEmpty() ? null : p.getImages().getFirst().getImageUrl())
                     .unitPrice(unitPrice)
                     .quantity(ci.getQuantity())
                     .subtotal(subtotal)
@@ -143,6 +146,10 @@ public class OrderService {
         }
 
         OrderStatus newStatus = OrderStatus.valueOf(status.toUpperCase());
+
+        if (newStatus == OrderStatus.DELIVERED && order.getDeliveredAt() == null) {
+            order.setDeliveredAt(LocalDateTime.now());
+        }
 
         // Rule: Cannot cancel if already Shipped or Delivered
         if (newStatus == OrderStatus.CANCELLED &&
@@ -240,15 +247,28 @@ public class OrderService {
 
     @Transactional
     public OrderDto approveRefund(UUID orderId) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> ApiException.notFound("Order not found"));
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> ApiException.notFound("Order not found"));
 
+        if (!order.isRefundRequested()) {
+            throw ApiException.badRequest("No refund request exists for this order.");
+        }
+        if (order.getStatus() != OrderStatus.DELIVERED) {
+            throw ApiException.badRequest("Only delivered orders can be refunded.");
+        }
 
         order.setRefundApproved(true);
         order.setRefundRequested(false);
         order.setRefundRejected(false);
         order.setStatus(OrderStatus.REFUNDED);
         order.setHasUnreadUpdate(true);
+
+        for (OrderItem item : order.getItems()) {
+            if (item.getProduct() != null) {
+                Product p = item.getProduct();
+                p.setStockQuantity(p.getStockQuantity() + item.getQuantity());
+                productRepository.save(p);
+            }
+        }
 
         OrderRefundLog log = OrderRefundLog.builder()
                 .order(order)
@@ -265,6 +285,10 @@ public class OrderService {
     public OrderDto rejectRefund(UUID orderId, String reason) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
+
+        if (!order.isRefundRequested()) {
+            throw ApiException.badRequest("No refund request exists for this order.");
+        }
 
         order.setRefundRequested(false);
         order.setRefundApproved(false);

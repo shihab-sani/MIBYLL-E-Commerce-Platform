@@ -25,7 +25,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
           AND (:q IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%'))
                           OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :q, '%')))
     """)
-        // ✅ FIX: Removed hardcoded ORDER BY so Pageable sorting works. Changed JOIN to LEFT JOIN.
     Page<Product> search(@Param("categorySlug") String categorySlug,
                          @Param("q") String q,
                          @Param("featured") Boolean featured,
