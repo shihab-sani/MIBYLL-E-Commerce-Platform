@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
 import { COUNTRIES, COUNTRY_CITIES } from '../data/locations'
+import Turnstile from '../components/Turnstile'
 
 export default function Register() {
     const { register } = useAuth()
@@ -14,17 +15,27 @@ export default function Register() {
     })
 
     const [loading, setLoading] = useState(false)
-    const [showPassword, setShowPassword] = useState(false) // <-- Added state
+    const [showPassword, setShowPassword] = useState(false)
+    const [turnstileToken, setTurnstileToken] = useState('');
 
     const submit = async (e) => {
         e.preventDefault()
+
+        if (!turnstileToken) {
+            toast.error('Please complete the security check');
+            return;
+        }
+
         setLoading(true)
         try {
-            const data = await register(form)
+            // ✅ Pass token
+            const data = await register(form, turnstileToken)
             toast.success(`Welcome, ${data.fullName.split(' ')[0]}`)
             navigate('/', { replace: true })
         } catch (err) {
             toast.error(err.response?.data?.message || 'Registration failed')
+            if (window.turnstile) window.turnstile.reset();
+            setTurnstileToken('');
         } finally {
             setLoading(false)
         }
@@ -136,6 +147,8 @@ export default function Register() {
                             </div>
                         </div>
                     </div>
+
+                    <Turnstile onVerify={setTurnstileToken} onExpire={() => setTurnstileToken('')} />
 
                     <button type="submit" disabled={loading} className="btn-primary w-full mt-4">
                         {loading ? 'Creating Account…' : 'Create Account'}

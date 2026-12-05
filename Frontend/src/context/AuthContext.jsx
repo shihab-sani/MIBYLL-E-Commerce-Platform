@@ -33,11 +33,7 @@ export function AuthProvider({ children }) {
     }, [])
 
     const login = async (email, password, turnstileToken) => {
-        const { data } = await api.post('/auth/login', {
-            email,
-            password,
-            turnstileToken // ✅ Include the token
-        });
+        const { data } = await api.post('/auth/login', { email, password, turnstileToken });
         session.set(data.token, data.refreshToken, data);
         setUser(data);
         setIsAuthenticated(true);
@@ -45,10 +41,7 @@ export function AuthProvider({ children }) {
     };
 
     const register = async (formData, turnstileToken) => {
-        const { data } = await api.post('/auth/register', {
-            ...formData,
-            turnstileToken // ✅ Include the token
-        });
+        const { data } = await api.post('/auth/register', { ...formData, turnstileToken });
         session.set(data.token, data.refreshToken, data);
         setUser(data);
         setIsAuthenticated(true);

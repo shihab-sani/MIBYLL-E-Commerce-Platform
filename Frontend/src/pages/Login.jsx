@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
+import Turnstile from '../components/Turnstile'
 
 export default function Login() {
     const { login } = useAuth()
@@ -13,27 +14,25 @@ export default function Login() {
     const [loading, setLoading] = useState(false)
     const [showPassword, setShowPassword] = useState(false) // <-- Added state
     const [turnstileToken, setTurnstileToken] = useState('');
-    const [showCaptcha, setShowCaptcha] = useState(false);
 
     const submit = async (e) => {
         e.preventDefault();
-        const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
 
-        if (!token) {
-            toast.error('Please complete the CAPTCHA');
+        if (!turnstileToken) {
+            toast.error('Please complete the security check');
             return;
         }
 
         setLoading(true);
         try {
-            // ✅ Pass the token to the backend
-            const data = await login(form.email, form.password, token);
+            // ✅ Pass the state token
+            const data = await login(form.email, form.password, turnstileToken);
             toast.success(`Welcome back, ${data.fullName.split(' ')[0]}`);
             navigate(data.role === 'ROLE_ADMIN' ? '/admin' : from, { replace: true });
         } catch (err) {
             toast.error(err.response?.data?.message || 'Login failed');
-            // Reset Turnstile on failure
             if (window.turnstile) window.turnstile.reset();
+            setTurnstileToken(''); // Reset state
         } finally {
             setLoading(false);
         }
@@ -96,11 +95,7 @@ export default function Login() {
                         </div>
                     </div>
 
-                    <div
-                        className="cf-turnstile"
-                        data-sitekey="YOUR_CLOUDFLARE_SITE_KEY"
-                        data-theme="dark" // Optional: matches your luxury dark theme
-                    ></div>
+                    <Turnstile onVerify={setTurnstileToken} onExpire={() => setTurnstileToken('')} />
 
                     <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
                         {loading ? 'Signing in…' : 'Sign In'}
