@@ -8,7 +8,12 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:25-jre AS runner
 WORKDIR /app
 COPY --from=builder /app/target/OnlineShop-0.0.1-SNAPSHOT.jar app.jar
-RUN groupadd -r spring && useradd -r -g spring spring
+
+# ✅ FIX: Create uploads dir and give ownership to spring user
+RUN mkdir -p /app/uploads && \
+    groupadd -r spring && useradd -r -g spring spring && \
+    chown -R spring:spring /app /app/uploads
+
 USER spring:spring
 
 EXPOSE 8080

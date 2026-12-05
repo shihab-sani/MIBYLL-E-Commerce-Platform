@@ -15,7 +15,9 @@ COPY src ./src
 # ⚠️ Only PUBLIC config may be baked into the bundle.
 # The API base is a relative path → no hostname, no secret.
 ARG VITE_API_URL=/api
+ARG VITE_TURNSTILE_SITE_KEY
 ENV VITE_API_URL=${VITE_API_URL} \
+    VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY} \
     NODE_ENV=production
 
 # Build, then strip source maps — they expose your source code to attackers
