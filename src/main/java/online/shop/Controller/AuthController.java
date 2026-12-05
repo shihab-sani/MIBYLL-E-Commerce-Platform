@@ -1,5 +1,6 @@
 package online.shop.Controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import online.shop.DTOs.AuthDtos.*;
@@ -22,22 +23,23 @@ public class AuthController {
     private final TurnstileService turnstileService;
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest req) {
-        // ✅ Validate CAPTCHA first
-        if (!turnstileService.validateToken(req.turnstileToken())) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest req, HttpServletRequest request) {
+        // ✅ Pass request IP
+        if (!turnstileService.validateToken(req.turnstileToken(), request.getRemoteAddr())) {
             throw ApiException.badRequest("CAPTCHA verification failed. Please try again.");
         }
         return ResponseEntity.ok(authService.register(req));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest req) {
-        // ✅ Validate CAPTCHA first
-        if (!turnstileService.validateToken(req.turnstileToken())) {
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest req, HttpServletRequest request) {
+        // ✅ Pass request IP
+        if (!turnstileService.validateToken(req.turnstileToken(), request.getRemoteAddr())) {
             throw ApiException.badRequest("CAPTCHA verification failed. Please try again.");
         }
         return ResponseEntity.ok(authService.login(req));
     }
+
 
     @GetMapping("/me")
     public ResponseEntity<?> me(@AuthenticationPrincipal UserDetails ud) {
@@ -61,14 +63,5 @@ public class AuthController {
     public ResponseEntity<?> logout(@RequestBody(required = false) TokenRefreshRequest req) {
         authService.logout(req != null ? req.refreshToken() : null);
         return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
-    }
-
-    @PostMapping("/verify-captcha")
-    public ResponseEntity<?> verifyCaptcha(@RequestBody Map<String, String> body) {
-        String token = body.get("turnstileToken");
-        if (!turnstileService.validateToken(token)) {
-            throw ApiException.badRequest("CAPTCHA verification failed.");
-        }
-        return ResponseEntity.ok(Map.of("message", "CAPTCHA verified successfully"));
     }
 }

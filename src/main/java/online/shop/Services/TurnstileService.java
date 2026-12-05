@@ -1,7 +1,7 @@
 package online.shop.Services;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -14,36 +14,35 @@ public class TurnstileService {
     @Value("${CLOUDFLARE_TURNSTILE_SECRET_KEY}")
     private String secretKey;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
     private static final String VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
-    /**
-     * Validates a Turnstile token with Cloudflare's API.
-     * @param token The cf-turnstile-response token sent from the frontend.
-     * @return true if the token is valid, false otherwise.
-     */
-    public boolean validateToken(String token) {
-        if (token == null || token.isBlank()) {
-            return false;
-        }
+    public TurnstileService() {
+        // ✅ FIX: Add timeouts to prevent thread exhaustion if Cloudflare is down
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000); // 5 seconds
+        factory.setReadTimeout(5000);    // 5 seconds
+        this.restTemplate = new RestTemplate(factory);
+    }
+
+    // ✅ FIX: Accept client IP
+    public boolean validateToken(String token, String clientIp) {
+        if (token == null || token.isBlank()) return false;
 
         MultiValueMap<String, String> requestBody = new LinkedMultiValueMap<>();
         requestBody.add("secret", secretKey);
         requestBody.add("response", token);
+        requestBody.add("remoteip", clientIp);
 
         try {
             @SuppressWarnings("unchecked")
-            ResponseEntity<Map<String, Object>> response =
-                    (ResponseEntity<Map<String, Object>>) (ResponseEntity<?>) restTemplate.postForEntity(VERIFY_URL, requestBody, Map.class);
-
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                Boolean success = (Boolean) response.getBody().get("success");
-                return Boolean.TRUE.equals(success);
+            Map<String, Object> response = restTemplate.postForObject(VERIFY_URL, requestBody, Map.class);
+            if (response != null && Boolean.TRUE.equals(response.get("success"))) {
+                return true;
             }
         } catch (Exception e) {
-            System.err.println("Turnstile verification failed with exception: " + e.getMessage());
+            System.err.println("Turnstile verification failed: " + e.getMessage());
         }
-
-        return false;
+        return false; // ✅ Fail closed
     }
 }
