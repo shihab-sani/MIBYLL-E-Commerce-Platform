@@ -16,7 +16,9 @@
 
     <properties>
         <java.version>25</java.version>
-        <!-- 🔒 SECURITY OVERRIDES (Patched Versions) -->
+        <hibernate.version>7.4.17.Final</hibernate.version>
+        <tomcat.version>11.0.29</tomcat.version>
+        <jjwt.version>0.13.0</jjwt.version>
         <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
         <netty.version>4.2.20.Final</netty.version>
         <logback.version>1.6.6</logback.version>
@@ -67,23 +69,23 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- JWT -->
+        <!-- JWT (Using the overridden version) -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
-            <version>0.13.0</version>
+            <version>${jjwt.version}</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-impl</artifactId>
-            <version>0.13.0</version>
+            <version>${jjwt.version}</version>
             <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-jackson</artifactId>
-            <version>0.13.0</version>
+            <version>${jjwt.version}</version>
             <scope>runtime</scope>
         </dependency>
 
