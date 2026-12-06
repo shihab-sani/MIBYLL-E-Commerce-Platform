@@ -54,7 +54,7 @@ export default function Profile() {
         if (pwd.newPassword !== pwd.confirmPassword) {
             toast.error('Passwords do not match'); return
         }
-        if (pwd.newPassword.length < 8) { // ✅ FIX: Match backend 8 char rule
+        if (pwd.newPassword.length < 8) {
             toast.error('Password must be at least 8 characters'); return
         }
         setChangingPassword(true)
@@ -114,7 +114,8 @@ export default function Profile() {
                               className="input-field resize-none" />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                {/* ✅ FIX: Stack inputs on mobile, 2 columns on larger screens */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="label-field">Country</label>
                         <select value={form.country} onChange={e => setForm({...form, country: e.target.value})} className="input-field">

@@ -45,7 +45,7 @@ export default function AdminProfile() {
     const changePwd = async (e) => {
         e.preventDefault()
         if (pwd.newPassword !== pwd.confirmPassword) { toast.error('Passwords do not match'); return }
-        if (pwd.newPassword.length < 6) { toast.error('Password must be at least 6 characters'); return }
+        if (pwd.newPassword.length < 8) { toast.error('Password must be at least 8 characters'); return }
         setChanging(true)
         try {
             await api.put('/auth/me', { currentPassword: pwd.currentPassword, newPassword: pwd.newPassword })
@@ -83,7 +83,9 @@ export default function AdminProfile() {
                     <label className="label-field">Address</label>
                     <textarea rows="3" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} className="input-field resize-none" />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+
+                {/* ✅ FIX: Stack on mobile */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="label-field">Country</label>
                         <select

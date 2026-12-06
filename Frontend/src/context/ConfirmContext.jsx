@@ -32,14 +32,15 @@ export function ConfirmProvider({ children }) {
             {children}
 
             {options && createPortal(
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-5">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-5">
                     <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in" onClick={handleCancel} />
 
-                    <div className="relative bg-surface border border-c p-8 w-full max-w-md shadow-2xl animate-fade-in">
+                    {/* ✅ FIX: Added max-h and overflow-y */}
+                    <div className="relative bg-surface border border-c p-6 sm:p-8 w-full max-w-md shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto custom-scrollbar">
                         <h2 className="text-2xl font-serif text-fg mb-3">{options.title || 'Are you sure?'}</h2>
 
                         {options.message && (
-                            <p className="text-sm text-muted leading-relaxed mb-6">
+                            <p className="text-sm text-muted leading-relaxed mb-6 whitespace-pre-wrap">
                                 {options.message}
                             </p>
                         )}
@@ -59,13 +60,14 @@ export function ConfirmProvider({ children }) {
                             </div>
                         )}
 
-                        <div className="flex justify-end gap-3 mt-8">
-                            <button onClick={handleCancel} className="btn-outline px-6">
+                        {/* ✅ FIX: Stack buttons on mobile */}
+                        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-8">
+                            <button onClick={handleCancel} className="btn-outline w-full sm:w-auto px-6">
                                 {options.cancelText || 'Cancel'}
                             </button>
                             <button
                                 onClick={handleConfirm}
-                                className={`btn-primary px-6 ${options.isDanger ? 'bg-red-600 hover:bg-red-700 border-red-600 text-white' : ''}`}
+                                className={`btn-primary w-full sm:w-auto px-6 ${options.isDanger ? 'bg-red-600 hover:bg-red-700 border-red-600 text-white' : ''}`}
                             >
                                 {options.confirmText || 'Confirm'}
                             </button>

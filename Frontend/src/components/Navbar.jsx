@@ -315,7 +315,7 @@ export default function Navbar() {
 
                                 {/* Top Row: Category Title (matches main header height) */}
                                 <div className="flex items-center justify-center h-20 lg:h-24">
-                                    <span className="text-lg font-serif tracking-[0.2em] uppercase text-fg">
+                                    <span className="text-lg font-serif tracking-[0.2em] uppercase text-fg truncate px-4">
                                         {activeCategory?.name || 'Category'}
                                     </span>
                                 </div>

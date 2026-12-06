@@ -5,19 +5,19 @@ import api from '../api/axios'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { useLocalization } from '../context/LocalizationContext'
-import { COUNTRY_CITIES } from '../data/locations' // Keep this for city lists
+import { COUNTRY_CITIES } from '../data/locations'
 
 export default function Checkout() {
     const { cart, fetchCart } = useCart()
     const { user, refreshProfile } = useAuth()
-    const { formatPrice, countries, country: selectedCountry } = useLocalization() // ✅ Use global countries
+    const { formatPrice, countries, country: selectedCountry } = useLocalization()
     const navigate = useNavigate()
 
     const [form, setForm] = useState({
         shippingAddress: user?.address || '',
         phone: user?.phone || '',
         paymentMethod: 'COD',
-        country: selectedCountry?.code || user?.country || 'BD', // ✅ Default to context country
+        country: selectedCountry?.code || user?.country || 'BD',
         city: user?.city || '',
         zipCode: user?.zipCode || '',
     })
@@ -84,8 +84,6 @@ export default function Checkout() {
     }
 
     const finalTotal = Number(cart.subtotal) + Number(shippingCost)
-
-    // Check if we have specific cities for the selected country
     const availableCities = COUNTRY_CITIES[form.country] || []
 
     return (
@@ -102,7 +100,8 @@ export default function Checkout() {
                                 <input value={user?.fullName || ''} disabled className="input-field opacity-50" />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            {/* ✅ FIX: Stack inputs on mobile, 2 columns on larger screens */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label className="label-field">Country *</label>
                                     <select
@@ -131,7 +130,6 @@ export default function Checkout() {
                                             ))}
                                         </select>
                                     ) : (
-                                        // Fallback to text input if we don't have a hardcoded city list for this country
                                         <input
                                             required
                                             value={form.city}
@@ -143,7 +141,8 @@ export default function Checkout() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            {/* ✅ FIX: Stack inputs on mobile, 2 columns on larger screens */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label className="label-field">Zip Code</label>
                                     <input value={form.zipCode} onChange={e => set('zipCode', e.target.value)} className="input-field" />

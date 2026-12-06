@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from 'react' // <-- Added useRef
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import LuxuryDivider from '../components/LuxuryDivider'
@@ -12,22 +12,21 @@ function HeroSlider({ banners }) {
     }, [banners]);
 
     const [globalIndex, setGlobalIndex] = useState(0);
-    const videoRefs = useRef([]); // <-- Added video refs
+    const videoRefs = useRef([]);
 
     const currentMedia = flatMedia[globalIndex];
     const currentBanner = currentMedia?.banner;
     const isVideo = currentMedia?.mediaType === 'VIDEO';
     const isOnlySlide = flatMedia.length === 1;
 
-    // 1. Manage Video Playback on Slide Change
     useEffect(() => {
         videoRefs.current.forEach((video, index) => {
             if (video) {
                 if (index === globalIndex) {
-                    video.currentTime = 0; // Rewind to start
+                    video.currentTime = 0;
                     video.play().catch(e => console.log('Video play interrupted', e));
                 } else {
-                    video.pause(); // Pause background videos
+                    video.pause();
                 }
             }
         });
@@ -64,7 +63,7 @@ function HeroSlider({ banners }) {
                 >
                     {media.mediaType === 'VIDEO' ? (
                         <video
-                            ref={el => videoRefs.current[index] = el} // <-- Attach ref
+                            ref={el => videoRefs.current[index] = el}
                             src={media.mediaUrl}
                             autoPlay
                             muted
@@ -86,12 +85,12 @@ function HeroSlider({ banners }) {
                 </div>
             ))}
 
-            {/* Navigation Arrows */}
+            {/* Navigation Arrows - Now visible on mobile */}
             {flatMedia.length > 1 && (
                 <>
                     <button
                         onClick={prevSlide}
-                        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 flex items-center justify-center text-white transition-transform duration-300 opacity-0 group-hover:opacity-100 hover:scale-110"
+                        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 flex items-center justify-center text-white transition-transform duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:scale-110"
                     >
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
                             <path d="M15 18l-6-6 6-6" />
@@ -99,7 +98,7 @@ function HeroSlider({ banners }) {
                     </button>
                     <button
                         onClick={nextSlide}
-                        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 flex items-center justify-center text-white transition-transform duration-300 opacity-0 group-hover:opacity-100 hover:scale-110"
+                        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 flex items-center justify-center text-white transition-transform duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:scale-110"
                     >
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
                             <path d="M9 18l6-6-6-6" />
@@ -113,7 +112,7 @@ function HeroSlider({ banners }) {
                 <div className="w-full max-w-[1500px] mx-auto px-5 lg:px-10">
                     <div className="max-w-xl text-left flex flex-col items-start pointer-events-auto">
                         {currentBanner?.title && (
-                            <h2 className="text-4xl md:text-5xl lg:text-6xl font-serif text-white leading-tight mb-4 drop-shadow-lg">
+                            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif text-white leading-tight mb-4 drop-shadow-lg">
                                 {currentBanner.title}
                             </h2>
                         )}
@@ -156,13 +155,12 @@ function HeroSlider({ banners }) {
 function AlternatingBanner({ banner, reverse }) {
     const [mediaIndex, setMediaIndex] = useState(0)
     const mediaList = banner.mediaList || []
-    const videoRefs = useRef([]); // <-- Added video refs
+    const videoRefs = useRef([]);
 
     const currentMedia = mediaList[mediaIndex];
     const isVideo = currentMedia?.mediaType === 'VIDEO';
     const isOnlyMedia = mediaList.length === 1;
 
-    // 1. Manage Video Playback on Slide Change
     useEffect(() => {
         videoRefs.current.forEach((video, index) => {
             if (video) {
@@ -201,7 +199,7 @@ function AlternatingBanner({ banner, reverse }) {
                     >
                         {media.mediaType === 'VIDEO' ? (
                             <video
-                                ref={el => videoRefs.current[index] = el} // <-- Attach ref
+                                ref={el => videoRefs.current[index] = el}
                                 src={media.mediaUrl}
                                 autoPlay
                                 muted
@@ -223,10 +221,10 @@ function AlternatingBanner({ banner, reverse }) {
                 ))}
             </div>
 
-            <div className="w-full md:w-1/2 flex items-center justify-center p-12 md:p-24">
+            <div className="w-full md:w-1/2 flex items-center justify-center p-8 md:p-24">
                 <div className="max-w-md flex flex-col items-start text-left">
                     {banner.title && (
-                        <h2 className="text-4xl md:text-5xl lg:text-6xl font-serif text-fg leading-tight mb-6">
+                        <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif text-fg leading-tight mb-6">
                             {banner.title}
                         </h2>
                     )}

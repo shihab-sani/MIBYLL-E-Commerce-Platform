@@ -52,7 +52,7 @@ function LinkEditor({ title, field, form, setForm }) {
             </div>
             <div className="space-y-2">
                 {form[field].map((l, i) => (
-                    <div key={i} className="flex gap-2 items-center">
+                    <div key={i} className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
                         <input value={l.label} placeholder="Label" onChange={e => {
                             const copy = [...form[field]]; copy[i] = { ...copy[i], label: e.target.value }; setForm(f => ({ ...f, [field]: copy }))
                         }} className="input-field flex-1" />
@@ -62,7 +62,9 @@ function LinkEditor({ title, field, form, setForm }) {
                             {PAGE_TARGETS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                         </select>
                         <button type="button" onClick={() => setForm(f => ({ ...f, [field]: f[field].filter((_, j) => j !== i) }))}
-                                className="px-3 text-red-600 text-xs">✕</button>
+                                className="px-3 py-2 text-red-600 text-xs w-full sm:w-auto bg-red-900/10 sm:bg-transparent">
+                            ✕
+                        </button>
                     </div>
                 ))}
             </div>
@@ -84,14 +86,14 @@ function SocialEditor({ form, setForm }) {
             <div className="space-y-3">
                 {form.socialLinks.map((l, i) => (
                     <div key={i} className="p-3 border border-c rounded space-y-2">
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                             <select value={l.platform} onChange={e => {
                                 const copy = [...form.socialLinks]; copy[i] = { ...copy[i], platform: e.target.value }; setForm(f => ({ ...f, socialLinks: copy }))
                             }} className="input-field flex-1">
                                 {SOCIAL_PLATFORMS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                             </select>
                             <button type="button" onClick={() => setForm(f => ({ ...f, socialLinks: f.socialLinks.filter((_, j) => j !== i) }))}
-                                    className="px-3 text-red-600 text-xs">✕</button>
+                                    className="px-3 text-red-600 w-full sm:w-auto text-xs">✕</button>
                         </div>
                         <input value={l.url || ''} placeholder="https://facebook.com/yourpage" onChange={e => {
                             const copy = [...form.socialLinks]; copy[i] = { ...copy[i], url: e.target.value }; setForm(f => ({ ...f, socialLinks: copy }))

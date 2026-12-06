@@ -309,15 +309,15 @@ export default function Customers() {
                                                                             </div>
                                                                         </div>
                                                                     ) : (
-                                                                        <form onSubmit={(e) => handleReplySubmit(e, review.id, c.id)} className="flex gap-2">
+                                                                        <form onSubmit={(e) => handleReplySubmit(e, review.id, c.id)} className="flex flex-col sm:flex-row gap-2">
                                                                             <input
                                                                                 type="text"
                                                                                 placeholder="Write a reply..."
                                                                                 value={replyTexts[review.id] || ''}
                                                                                 onChange={e => setReplyTexts({...replyTexts, [review.id]: e.target.value})}
-                                                                                className="input-field text-xs py-2"
+                                                                                className="input-field text-xs py-2 flex-1"
                                                                             />
-                                                                            <button type="submit" className="btn-primary py-2 px-4 text-[10px]">Reply</button>
+                                                                            <button type="submit" className="btn-primary py-2 px-4 text-[10px] w-full sm:w-auto">Reply</button>
                                                                         </form>
                                                                     )}
                                                                 </div>

@@ -13,19 +13,15 @@ function FeaturedImageSlider({ images, overrideImage }) {
     const timerRef = useRef(null)
 
     useEffect(() => {
-        // If a specific variant image is selected, we don't need the timer
         if (overrideImage || !images || images.length <= 1 || isHovered) return
-
         timerRef.current = setInterval(() => {
             setIndex((prev) => (prev + 1) % images.length)
-        }, 3000) // 3 seconds
-
+        }, 3000)
         return () => {
             if (timerRef.current) clearInterval(timerRef.current)
         }
     }, [images, isHovered, overrideImage])
 
-    // If a variant is selected, show it directly with a smooth fade
     if (overrideImage) {
         return (
             <img
@@ -56,8 +52,6 @@ function FeaturedImageSlider({ images, overrideImage }) {
                     } group-hover:scale-105`}
                 />
             ))}
-
-            {/* Dots indicator */}
             {images.length > 1 && (
                 <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                     {images.map((_, i) => (
@@ -83,10 +77,8 @@ export default function Shop() {
     const [totalPages, setTotalPages] = useState(0)
     const [loading, setLoading] = useState(true)
     const [searchInput, setSearchInput] = useState(params.get('q') || '')
-
     const [featuredProducts, setFeaturedProducts] = useState([])
 
-    // Modal & Selection State
     const [selectedProduct, setSelectedProduct] = useState(null)
     const [productSelections, setProductSelections] = useState({})
     const [message, setMessage] = useState('')
@@ -97,21 +89,18 @@ export default function Shop() {
     const sort = params.get('sort') || 'newest'
     const page = parseInt(params.get('page') || '0', 10)
 
-    // Helper to get available sizes
     const getSizes = (product) => {
         const type = product.sizeType;
         let allSizes = [];
         if (type === 'CLOTHING') allSizes = ['XS', 'S', 'M', 'L', 'XL'];
         else if (type === 'SHOES') allSizes = ['38', '39', '40', '41', '42', '43', '44', '45'];
         else if (type === 'RINGS') allSizes = ['5', '6', '7', '8', '9', '10', '11', '12'];
-
         if (product.disabledSizes) {
             return allSizes.filter(s => !product.disabledSizes.includes(s));
         }
         return allSizes;
     }
 
-    // Toggle variant selection (click same one to deselect)
     const toggleVariant = (productId, variant) => {
         setProductSelections(prev => {
             const current = prev[productId] || {}
@@ -257,9 +246,8 @@ export default function Shop() {
                         const availableSizes = getSizes(product)
 
                         return (
-                            <section key={product.id} className={`flex flex-col md:flex-row h-screen min-h-[600px] mb-12 bg-surface ${isReverse ? 'md:flex-row-reverse' : ''}`}>
-
-                                {/* SLIDER IMAGE (Passes selected variant image if exists) */}
+                            // ✅ FIX: Removed h-screen on mobile. Reduced padding from p-12 to p-6.
+                            <section key={product.id} className={`flex flex-col md:flex-row min-h-[600px] md:h-screen mb-12 bg-surface ${isReverse ? 'md:flex-row-reverse' : ''}`}>
                                 <div className="w-full md:w-1/2 relative bg-sand flex-shrink-0 overflow-hidden h-[50vh] md:h-full">
                                     <FeaturedImageSlider
                                         images={product.images}
@@ -267,12 +255,11 @@ export default function Shop() {
                                     />
                                 </div>
 
-                                <div className="w-full md:w-1/2 flex items-center justify-center p-12 md:p-24 text-center">
+                                <div className="w-full md:w-1/2 flex items-center justify-center p-6 sm:p-12 md:p-24 text-center">
                                     <div className="max-w-md min-w-0 w-full">
                                         <h2 className="text-3xl md:text-5xl font-serif text-fg mb-6 break-words">{product.name}</h2>
                                         <p className="text-muted text-sm leading-relaxed mb-8 break-words whitespace-pre-wrap">{product.description}</p>
 
-                                        {/* SIZES */}
                                         {availableSizes.length > 0 && (
                                             <div className="mb-6">
                                                 <p className="text-[10px] uppercase tracking-widest2 text-muted mb-3">Select Size</p>
@@ -292,7 +279,6 @@ export default function Shop() {
                                             </div>
                                         )}
 
-                                        {/* VARIANTS */}
                                         {product.variants?.length > 0 && (
                                             <div className="mb-8">
                                                 <p className="text-[10px] uppercase tracking-widest2 text-muted mb-3">Select Design / Color</p>
@@ -386,11 +372,12 @@ export default function Shop() {
                 </div>
             ) : products.length > 0 && (
                 <>
+                    {/* ✅ FIX: grid-cols-2 ensures 2 columns on mobile, lg:grid-cols-4 on desktop. Perfect. */}
                     <div key={`${category}-${q}-${sort}-${page}`} className="animate-grid-in grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-12">
                         {products.map(p => <ProductCard key={p.id} product={p} />)}
                     </div>
                     {totalPages > 1 && (
-                        <div className="flex justify-center items-center gap-2 mt-20">
+                        <div className="flex justify-center items-center gap-2 mt-20 flex-wrap">
                             <button disabled={page === 0} onClick={() => update('page', String(page - 1))}
                                     className="px-4 py-2 text-[11px] uppercase tracking-widest2 text-fg disabled:opacity-30">Prev</button>
                             {Array.from({ length: totalPages }).map((_, i) => (
@@ -415,7 +402,6 @@ export default function Shop() {
                         <p className="text-xs text-muted mb-6">Send a message to our team regarding this piece.</p>
 
                         <form onSubmit={submitRequest}>
-                            {/* Display what was selected outside the modal */}
                             {(productSelections[selectedProduct.id]?.size || productSelections[selectedProduct.id]?.variant) && (
                                 <div className="mb-5 p-4 border border-c bg-cbord/5 text-left flex items-center gap-4">
                                     {productSelections[selectedProduct.id]?.variant?.imageUrl && (

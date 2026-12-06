@@ -4,7 +4,6 @@ import api from '../../api/axios'
 import ImageUploader from '../../components/ImageUploader'
 import { useConfirm } from '../../context/ConfirmContext'
 
-// 1. Removed displayOrder from empty state
 const empty = { year: '', title: '', description: '', imageUrl: '' }
 
 export default function AdminCoffer() {
@@ -34,7 +33,6 @@ export default function AdminCoffer() {
 
     const edit = (c) => {
         setEditingId(c.id)
-        // 2. Removed displayOrder from edit logic
         setForm({ year: c.year, title: c.title, description: c.description || '', imageUrl: c.imageUrl || '' })
         document.getElementById('admin-scroll-container')?.scrollTo({ top: 0, behavior: 'smooth' })
     }
@@ -67,7 +65,6 @@ export default function AdminCoffer() {
                         <label className="label-field">Year *</label>
                         <input required value={form.year} onChange={e => set('year', e.target.value)} className="input-field" placeholder="1942" />
                     </div>
-                    {/* 3. Removed the Display Order input field */}
                     <div className="md:col-span-2">
                         <label className="label-field">Title *</label>
                         <input required value={form.title} onChange={e => set('title', e.target.value)} className="input-field" placeholder="Harry Winston moves to 7 East 51st Street" />
@@ -90,16 +87,19 @@ export default function AdminCoffer() {
             {loading ? <p className="text-sm text-muted">Loading...</p> : (
                 <div className="space-y-3">
                     {entries.map(c => (
-                        <div key={c.id} className="card p-4 flex items-center gap-4">
+                        <div key={c.id} className="card p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
                             <div className="w-16 h-20 bg-sand shrink-0 overflow-hidden">
                                 {c.imageUrl && <img src={c.imageUrl} className="w-full h-full object-cover" />}
                             </div>
-                            <div className="flex-1">
-                                <p className="text-sm font-serif text-fg">{c.year} — {c.title}</p>
-                                <p className="text-xs text-muted truncate max-w-md">{c.description}</p>
+                            <div className="flex-1 w-full min-w-0">
+                                <p className="text-sm font-serif text-fg truncate">{c.year} — {c.title}</p>
+                                <p className="text-xs text-muted truncate">{c.description}</p>
                             </div>
-                            <button onClick={() => edit(c)} className="text-[10px] uppercase text-fg hover:underline">Edit</button>
-                            <button onClick={() => remove(c.id)} className="text-[10px] uppercase text-red-500 hover:underline">Delete</button>
+                            {/* ✅ FIX: Buttons align right on mobile */}
+                            <div className="w-full sm:w-auto flex justify-end gap-4 mt-2 sm:mt-0 shrink-0">
+                                <button onClick={() => edit(c)} className="text-[10px] uppercase text-fg hover:underline">Edit</button>
+                                <button onClick={() => remove(c.id)} className="text-[10px] uppercase text-red-500 hover:underline">Delete</button>
+                            </div>
                         </div>
                     ))}
                 </div>

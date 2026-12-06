@@ -159,26 +159,24 @@ export default function Orders() {
 
                             {/* Status Dropdown or Locked Badge */}
                             {(order.status === 'CANCELLED' || order.status === 'REFUNDED') ? (
-                                <div className="text-[10px] uppercase tracking-widest2 text-muted px-3 py-2 border border-c/50 bg-cbord/10 cursor-not-allowed" style={borderColor}>
+                                <div className="w-full sm:w-auto text-center text-[10px] uppercase tracking-widest2 text-muted px-3 py-2 border border-c/50 bg-cbord/10 cursor-not-allowed mt-2 sm:mt-0" style={borderColor}>
                                     Status Locked
                                 </div>
                             ) : (
-                                <select
-                                    value={order.status}
-                                    onChange={(e) => changeStatus(order, e.target.value)}
-                                    className="text-[10px] uppercase tracking-widest2 border px-3 py-2 bg-surface text-fg focus:outline-none focus:border-fg cursor-pointer"
-                                    style={borderColor}
-                                >
-                                    {STATUSES.map(s => {
-                                        // 1. Hide REFUNDED unless requested
-                                        if (s === 'REFUNDED' && !order.refundRequested) return null;
-
-                                        // 2. Hide CANCELLED if SHIPPED or DELIVERED
-                                        if (s === 'CANCELLED' && (order.status === 'SHIPPED' || order.status === 'DELIVERED')) return null;
-
-                                        return <option key={s} value={s}>{s}</option>
-                                    })}
-                                </select>
+                                <div className="w-full sm:w-auto mt-2 sm:mt-0">
+                                    <select
+                                        value={order.status}
+                                        onChange={(e) => changeStatus(order, e.target.value)}
+                                        className="w-full sm:w-auto text-[10px] uppercase tracking-widest2 border px-3 py-2 bg-surface text-fg focus:outline-none focus:border-fg cursor-pointer"
+                                        style={borderColor}
+                                    >
+                                        {STATUSES.map(s => {
+                                            if (s === 'REFUNDED' && !order.refundRequested) return null;
+                                            if (s === 'CANCELLED' && (order.status === 'SHIPPED' || order.status === 'DELIVERED')) return null;
+                                            return <option key={s} value={s}>{s}</option>
+                                        })}
+                                    </select>
+                                </div>
                             )}
                         </div>
 

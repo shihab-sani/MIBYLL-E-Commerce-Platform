@@ -6,11 +6,9 @@ export default function Coffer() {
     const [activeYear, setActiveYear] = useState('')
     const [loading, setLoading] = useState(true)
 
-    // Refs for measuring positions
     const yearRefs = useRef({})
     const [markerTop, setMarkerTop] = useState(0)
 
-    // Fetch data
     useEffect(() => {
         api.get('/coffer')
             .then(r => {
@@ -21,18 +19,15 @@ export default function Coffer() {
             .finally(() => setLoading(false))
     }, [])
 
-    // Update the floating marker position when activeYear changes
     const updateMarkerPosition = useCallback(() => {
         const activeEl = yearRefs.current[activeYear]
         if (activeEl) {
-            // Get the vertical center of the active year button
             const top = activeEl.offsetTop + activeEl.offsetHeight / 2
             setMarkerTop(top)
         }
     }, [activeYear])
 
     useEffect(() => {
-        // Small timeout to ensure DOM is ready after render
         const timer = setTimeout(updateMarkerPosition, 50)
         window.addEventListener('resize', updateMarkerPosition)
         return () => {
@@ -62,9 +57,9 @@ export default function Coffer() {
                 <aside className="w-full md:w-48 shrink-0">
                     <div className="md:sticky md:top-40 relative">
 
-                        {/* Floating Gold Marker */}
+                        {/* Floating Gold Marker - Hidden on Mobile */}
                         <div
-                            className="absolute left-0 w-8 h-8 -ml-3 rounded-full bg-[#C5A880]/30 pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] z-0"
+                            className="absolute left-0 w-8 h-8 -ml-3 rounded-full bg-[#C5A880]/30 pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] z-0 hidden md:block"
                             style={{
                                 top: `${markerTop}px`,
                                 transform: 'translateY(-50%)'

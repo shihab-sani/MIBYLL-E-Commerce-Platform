@@ -265,7 +265,7 @@ export default function ProductForm() {
                     ) : (
                         <div className="space-y-4">
                             {form.variants.map((variant, index) => (
-                                <div key={index} className="grid md:grid-cols-2 gap-4 items-end bg-cbord/5 p-4 border border-cbord relative">
+                                <div key={index} className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start sm:items-end bg-cbord/5 p-4 border border-cbord relative mt-4">
 
                                     <div>
                                         <label className="label-field">Variant Name (e.g. Red, Floral)</label>
