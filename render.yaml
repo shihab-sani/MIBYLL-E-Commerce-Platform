@@ -52,11 +52,6 @@ services:
           name: mibyll-db
           property: password
 
-      # --- Construct the JDBC URL using the variables above ---
-      - key: SPRING_DATASOURCE_URL
-        value: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
-
-
       # --- Redis (External Provider Required) ---
       # Render does not offer a free native Redis service.
       # You must create a free database at Upstash.com or Redis.com.
