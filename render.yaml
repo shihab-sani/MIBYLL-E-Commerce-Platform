@@ -31,21 +31,30 @@ services:
     plan: free
     envVars:
       # --- Database Connection ---
-      # Build the JDBC URL manually using the database's properties
-      - key: SPRING_DATASOURCE_URL
-        value: jdbc:mysql://${mibyll-db.host}:${mibyll-db.port}/${mibyll-db.database}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
-
-      # Fetch the username securely from the database
+      - key: DB_HOST
+        fromDatabase:
+          name: mibyll-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: mibyll-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: mibyll-db
+          property: database
       - key: SPRING_DATASOURCE_USERNAME
         fromDatabase:
           name: mibyll-db
           property: user
-
-      # Fetch the password securely from the database
       - key: SPRING_DATASOURCE_PASSWORD
         fromDatabase:
           name: mibyll-db
           property: password
+
+      # --- Construct the JDBC URL using the variables above ---
+      - key: SPRING_DATASOURCE_URL
+        value: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
 
 
       # --- Redis (External Provider Required) ---
