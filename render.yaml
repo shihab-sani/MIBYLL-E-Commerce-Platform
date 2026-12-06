@@ -9,7 +9,7 @@ services:
   # 1. Frontend (React + Nginx)
   # =====================================================================
   - type: web
-    name: mibyll-frontend
+    name: mibyll
     runtime: docker
     dockerfilePath: ./Frontend/Dockerfile
     dockerContext: ./Frontend
