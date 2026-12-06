@@ -14,7 +14,7 @@ import java.util.Map;
 public class TurnstileService {
 
     // ✅ FIX: Added a default test key fallback to prevent startup crash
-    @Value("${CLOUDFLARE_TURNSTILE_SECRET_KEY:1x0000000000000000000000000000000AA}")
+    @Value("${CLOUDFLARE_TURNSTILE_SECRET_KEY}")
     private String secretKey;
 
     private final RestClient restClient;
