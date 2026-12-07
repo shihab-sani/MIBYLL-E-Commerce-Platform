@@ -126,11 +126,10 @@ export default function Navbar() {
                 }`}
             >
                 <div className="max-w-[1500px] mx-auto px-4 sm:px-5 lg:px-10">
-                    {/* ✅ FIX: Replaced grid-cols-3 with flex to prevent overlapping */}
                     <div className="relative flex items-center justify-between h-20 lg:h-24">
 
-                        {/* LEFT: Hamburger */}
-                        <div className="flex justify-start w-1/3 z-[130]">
+                        {/* ✅ FIX: Added `pointer-events-auto` back so the X button works */}
+                        <div className="flex justify-start w-1/3 z-[130] pointer-events-auto">
                             <button
                                 onClick={() => setDrawerOpen(!drawerOpen)}
                                 aria-label="Menu"
@@ -147,12 +146,11 @@ export default function Navbar() {
                             </button>
                         </div>
 
-                        {/* CENTER: Logo (Absolute positioning ensures it stays perfectly centered) */}
+                        {/* CENTER: Logo */}
                         <div className="absolute left-1/2 -translate-x-1/2 flex justify-center pointer-events-none">
                             {!drawerOpen && (
                                 <Link
                                     to="/"
-                                    // ✅ FIX: Reduced tracking and font size on mobile
                                     className="pointer-events-auto text-xl sm:text-2xl lg:text-3xl font-serif tracking-[0.2em] sm:tracking-[0.35em] uppercase whitespace-nowrap"
                                 >
                                     Mibyll
@@ -166,7 +164,6 @@ export default function Navbar() {
                                 <>
                                     <div className="relative flex items-center" ref={searchRef}>
                                         <button onClick={() => setSearchOpen(v => !v)} aria-label="Search" className="hover:opacity-60 transition-opacity flex items-center justify-center">
-                                            {/* ✅ FIX: Slightly smaller icons on mobile */}
                                             <svg className="w-5 h-5 lg:w-[22px] lg:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
                                                 <circle cx="11" cy="11" r="7" />
                                                 <path d="m20 20-3.5-3.5" />
@@ -218,7 +215,6 @@ export default function Navbar() {
             <div className={`fixed inset-0 z-[100] transition-opacity duration-300 ${drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
                 <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
 
-                {/* ✅ FIX: Changed 320px to 85vw on mobile to avoid overflow on very small screens */}
                 <div className={`absolute left-0 top-0 h-full w-[85vw] sm:w-[380px] bg-surface shadow-2xl overflow-hidden
                                 transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}>
 
@@ -319,7 +315,6 @@ export default function Navbar() {
 
                             <div className="flex flex-col border-b border-c shrink-0">
                                 <div className="flex items-center justify-center h-20 lg:h-24">
-                                    {/* ✅ FIX: Added truncate to prevent long category names from breaking layout */}
                                     <span className="text-lg font-serif tracking-[0.2em] uppercase text-fg truncate px-4">
                                         {activeCategory?.name || 'Category'}
                                     </span>
