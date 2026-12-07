@@ -41,7 +41,6 @@ export default function Navbar() {
                 .catch(() => {})
         }
         fetchUnread()
-        // Listen for custom event to refresh from MyOrders page
         window.addEventListener('refreshCustomerBadge', fetchUnread)
         return () => window.removeEventListener('refreshCustomerBadge', fetchUnread)
     }, [isAuthenticated])
@@ -126,11 +125,12 @@ export default function Navbar() {
                             : 'bg-transparent text-white pointer-events-auto'
                 }`}
             >
-                <div className="max-w-[1500px] mx-auto px-5 lg:px-10">
-                    <div className="grid grid-cols-3 items-center h-20 lg:h-24">
+                <div className="max-w-[1500px] mx-auto px-4 sm:px-5 lg:px-10">
+                    {/* ✅ FIX: Replaced grid-cols-3 with flex to prevent overlapping */}
+                    <div className="relative flex items-center justify-between h-20 lg:h-24">
 
-                        {/* ANIMATED HAMBURGER TO X */}
-                        <div className="flex justify-start w-fit pointer-events-auto z-[130]">
+                        {/* LEFT: Hamburger */}
+                        <div className="flex justify-start w-1/3 z-[130]">
                             <button
                                 onClick={() => setDrawerOpen(!drawerOpen)}
                                 aria-label="Menu"
@@ -141,33 +141,39 @@ export default function Navbar() {
                                     <span className={`block h-[1.5px] w-full bg-current transition-all duration-300 ${drawerOpen ? 'opacity-0 absolute top-1/2 -translate-y-1/2' : 'absolute top-1/2 -translate-y-1/2'}`} />
                                     <span className={`block h-[1.5px] w-full bg-current transition-all duration-300 origin-center ${drawerOpen ? 'absolute top-1/2 -translate-y-1/2 -rotate-45' : 'absolute bottom-0'}`} />
                                 </div>
-                                {/* UPDATED: Make the badge a bit larger and add a pulse for attention */}
                                 {unreadReviews > 0 && !drawerOpen && (
                                     <span className="absolute top-0 right-0 bg-red-600 border-2 border-[#050510] w-3.5 h-3.5 rounded-full animate-pulse"></span>
                                 )}
                             </button>
                         </div>
 
-                        <div className="flex justify-center">
+                        {/* CENTER: Logo (Absolute positioning ensures it stays perfectly centered) */}
+                        <div className="absolute left-1/2 -translate-x-1/2 flex justify-center pointer-events-none">
                             {!drawerOpen && (
-                                <Link to="/" className="text-2xl lg:text-3xl font-serif tracking-[0.35em] uppercase">
+                                <Link
+                                    to="/"
+                                    // ✅ FIX: Reduced tracking and font size on mobile
+                                    className="pointer-events-auto text-xl sm:text-2xl lg:text-3xl font-serif tracking-[0.2em] sm:tracking-[0.35em] uppercase whitespace-nowrap"
+                                >
                                     Mibyll
                                 </Link>
                             )}
                         </div>
 
-                        <div className="flex justify-end items-center gap-6">
+                        {/* RIGHT: Icons */}
+                        <div className="flex justify-end items-center gap-3 sm:gap-5 lg:gap-6 w-1/3 z-[130]">
                             {!drawerOpen && (
                                 <>
                                     <div className="relative flex items-center" ref={searchRef}>
                                         <button onClick={() => setSearchOpen(v => !v)} aria-label="Search" className="hover:opacity-60 transition-opacity flex items-center justify-center">
-                                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="block">
+                                            {/* ✅ FIX: Slightly smaller icons on mobile */}
+                                            <svg className="w-5 h-5 lg:w-[22px] lg:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
                                                 <circle cx="11" cy="11" r="7" />
                                                 <path d="m20 20-3.5-3.5" />
                                             </svg>
                                         </button>
                                         {searchOpen && (
-                                            <form onSubmit={submitSearch} className="absolute top-full right-0 mt-6 w-[min(90vw,360px)] border border-white/20 bg-black/95 text-white shadow-2xl backdrop-blur-md animate-fade-in">
+                                            <form onSubmit={submitSearch} className="absolute top-full right-0 mt-4 w-[calc(100vw-32px)] sm:w-[360px] border border-white/20 bg-black/95 text-white shadow-2xl backdrop-blur-md animate-fade-in">
                                                 <input
                                                     autoFocus
                                                     value={searchValue}
@@ -180,23 +186,23 @@ export default function Navbar() {
                                     </div>
 
                                     <Link to="/wishlist" className="relative hover:opacity-60 transition-opacity flex items-center justify-center">
-                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="block">
+                                        <svg className="w-5 h-5 lg:w-[22px] lg:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
                                             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                                         </svg>
                                         {wishlistIds?.length > 0 && (
-                                            <span className="absolute -top-2 -right-2 bg-white text-red-600 text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                                            <span className="absolute -top-1.5 -right-1.5 lg:-top-2 lg:-right-2 bg-white text-red-600 text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
                                                 {wishlistIds.length}
                                             </span>
                                         )}
                                     </Link>
 
                                     <Link to={isAuthenticated ? "/orders" : "/cart"} className="relative hover:opacity-60 transition-opacity flex items-center justify-center">
-                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="block">
+                                        <svg className="w-5 h-5 lg:w-[22px] lg:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
                                             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                                             <path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
                                         </svg>
                                         {cart?.totalItems > 0 && (
-                                            <span className="absolute -top-2 -right-2 bg-white text-red-600 text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                                            <span className="absolute -top-1.5 -right-1.5 lg:-top-2 lg:-right-2 bg-white text-red-600 text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
                                                 {cart.totalItems}
                                             </span>
                                         )}
@@ -212,7 +218,8 @@ export default function Navbar() {
             <div className={`fixed inset-0 z-[100] transition-opacity duration-300 ${drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
                 <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
 
-                <div className={`absolute left-0 top-0 h-full w-[320px] sm:w-[380px] bg-surface shadow-2xl overflow-hidden
+                {/* ✅ FIX: Changed 320px to 85vw on mobile to avoid overflow on very small screens */}
+                <div className={`absolute left-0 top-0 h-full w-[85vw] sm:w-[380px] bg-surface shadow-2xl overflow-hidden
                                 transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}>
 
                     <div className={`relative w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)]
@@ -293,8 +300,8 @@ export default function Navbar() {
                                             <span className="text-[10px] uppercase tracking-widest text-muted">Region / Language</span>
                                             <button
                                                 onClick={() => {
-                                                    setDrawerOpen(false); // Close drawer
-                                                    setTimeout(() => openModal(), 300); // Open modal after animation
+                                                    setDrawerOpen(false);
+                                                    setTimeout(() => openModal(), 300);
                                                 }}
                                                 className="text-xs flex items-center gap-1 hover:opacity-60 transition-opacity"
                                             >
@@ -310,17 +317,14 @@ export default function Navbar() {
                         {/* --- PANEL 2: SUBCATEGORIES --- */}
                         <div className="absolute top-0 left-full w-full h-full flex flex-col bg-surface text-fg">
 
-                            {/* Header Container */}
                             <div className="flex flex-col border-b border-c shrink-0">
-
-                                {/* Top Row: Category Title (matches main header height) */}
                                 <div className="flex items-center justify-center h-20 lg:h-24">
+                                    {/* ✅ FIX: Added truncate to prevent long category names from breaking layout */}
                                     <span className="text-lg font-serif tracking-[0.2em] uppercase text-fg truncate px-4">
                                         {activeCategory?.name || 'Category'}
                                     </span>
                                 </div>
 
-                                {/* Bottom Row: Back Button (aligned directly under the X) */}
                                 <div className="px-5 lg:px-10 pb-4">
                                     <button onClick={() => setActiveCategory(null)} className="flex items-center gap-1.5 hover:opacity-50 transition-opacity text-fg text-xs uppercase tracking-wider font-medium">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -374,7 +378,7 @@ export default function Navbar() {
                 {/* --- FLOATING CATEGORY PREVIEW --- */}
                 {hoveredCategory && drawerOpen && (
                     <div
-                        className="absolute top-1/2 -translate-y-1/2 left-[320px] sm:left-[380px] ml-4 w-[300px] bg-surface border border-c shadow-2xl p-4 animate-fade-in hidden lg:block"
+                        className="absolute top-1/2 -translate-y-1/2 left-[85vw] sm:left-[380px] ml-4 w-[300px] bg-surface border border-c shadow-2xl p-4 animate-fade-in hidden lg:block"
                         style={{
                             pointerEvents: 'none',
                             top: `${hoverTop}px`
