@@ -2,6 +2,8 @@ import axios from 'axios'
 import { session } from './session'
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
+// Backend origin without the /api suffix. Google login must go to the backend directly.
+export const BACKEND_URL = API_URL.replace(/\/api\/?$/, '')
 
 const api = axios.create({
     baseURL: API_URL,

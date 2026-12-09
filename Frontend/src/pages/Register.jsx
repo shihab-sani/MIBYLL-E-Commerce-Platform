@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
 import { COUNTRIES, COUNTRY_CITIES } from '../data/locations'
 import Turnstile from '../components/Turnstile'
+import { BACKEND_URL } from '../api/axios'
 
 export default function Register() {
     const { register } = useAuth()
@@ -42,7 +43,7 @@ export default function Register() {
     }
 
     const handleGoogleSignup = () => {
-        window.location.href = "/oauth2/authorization/google"; // ✅ FIX: Relative path
+        window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
     };
 
     const set = (k, v) => setForm(f => ({ ...f, [k]: v }))

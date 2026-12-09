@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
 import Turnstile from '../components/Turnstile'
+import { BACKEND_URL } from '../api/axios'
 
 export default function Login() {
     const { login } = useAuth()
@@ -39,7 +40,7 @@ export default function Login() {
     }
 
     const handleGoogleLogin = () => {
-        window.location.href = "/oauth2/authorization/google"; // ✅ FIX: Relative path
+        window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
     };
 
     return (
