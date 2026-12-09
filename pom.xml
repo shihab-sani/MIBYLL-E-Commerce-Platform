@@ -150,14 +150,10 @@
             <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
         </dependency>
 
-        <!-- Redis & Rate Limiting -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
+        <!-- Rate limiting (in-memory; no Redis server needed for a single instance) -->
         <dependency>
             <groupId>com.bucket4j</groupId>
-            <artifactId>bucket4j_jdk17-lettuce</artifactId>
+            <artifactId>bucket4j_jdk17-core</artifactId>
             <version>8.23.0</version>
         </dependency>
     </dependencies>
