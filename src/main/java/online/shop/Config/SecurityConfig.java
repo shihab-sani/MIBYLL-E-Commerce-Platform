@@ -37,21 +37,11 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origins}")
     private String allowedOrigins;
 
-    // ✅ FIX: Inject Redis config here so we can pass it to the manually instantiated filter
-    @Value("${spring.data.redis.host:localhost}")
-    private String redisHost;
-
-    @Value("${spring.data.redis.port:6379}")
-    private int redisPort;
-
-    @Value("${spring.data.redis.password:}")
-    private String redisPassword;
-
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        // ✅ FIX: Pass the correct injected variables
-        LoginRateLimitFilter rateLimitFilter = new LoginRateLimitFilter(redisHost, redisPort, redisPassword);
+        // In-memory rate limiter (single instance) - no Redis server required
+        LoginRateLimitFilter rateLimitFilter = new LoginRateLimitFilter();
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -61,6 +51,7 @@ public class SecurityConfig {
                         response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized")))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
+                        .requestMatchers("/api/ping").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories/**", "/api/banners/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
