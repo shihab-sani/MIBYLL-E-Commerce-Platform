@@ -16,17 +16,28 @@ spring:
               - email
               - profile
               - openid
-            redirect-uri: "${app.frontend.url}/login/oauth2/code/google"
-  data:
-    redis:
-      host: ${SPRING_DATA_REDIS_HOST:localhost}
-      port: ${SPRING_DATA_REDIS_PORT:6379}
+            # {baseUrl} = the address the browser used to reach THIS backend (https://<backend>.onrender.com,
+            # later https://api.yourdomain.com). The same value must be added in Google Cloud Console.
+            redirect-uri: "{baseUrl}/login/oauth2/code/google"
   jpa:
     open-in-view: false
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
   datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=require
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:shop}?sslmode=${DB_SSLMODE:require}
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:                       # small pool + let idle connections close so a scale-to-zero DB can sleep
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 300000
+      max-lifetime: 1500000
+      connection-timeout: 30000
+
+cloudinary:                     # leave empty to store uploads on local disk (development only)
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
 
 app:
   upload:
@@ -41,10 +52,14 @@ app:
     refresh-expiration-ms: ${APP_JWT_REFRESH_EXPIRATION_MS:604800000}
 
 server:
-  port: 8080
-  forward-headers-strategy: framework
+  port: ${PORT:8080}      # Render injects PORT (10000); locally it stays 8080
   tomcat:
     remoteip:
       remote-ip-header: x-forwarded-for
       protocol-header: x-forwarded-proto
       protocol-header-https-value: https
+
+  request:
+    header:
+      forwarded:
+        strategy: framework

@@ -21,6 +21,7 @@ uploads/
 *.iws
 *.iml
 *.ipr
+mibyll-backend.env
 
 ### NetBeans ###
 /nbproject/private/

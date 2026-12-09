@@ -1,87 +1,19 @@
+# Local development only: a PostgreSQL database on your own computer.
+#   docker compose up -d
+# Then run the backend from IntelliJ / `mvn spring-boot:run` with the variables from .env.example.
+# (Production runs on Render + Neon - see DEPLOY_GUIDE.md. This file is NOT used there.)
 services:
-  online-shop-db:
-    image: mysql:8.4 # ✅ FIX: Use LTS version
-    container_name: online-shop-db
+  db:
+    image: postgres:17-alpine
+    container_name: mibyll-local-db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: db
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-    volumes:
-      - db_data:/var/lib/mysql
-    networks:
-      - internal
-    # ✅ FIX: Add healthcheck
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  online-shop-redis:
-    image: redis:7-alpine
-    container_name: online-shop-redis
-    restart: unless-stopped
-    networks:
-      - internal
-
-  online-shop-backend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: online-shop-backend
-    restart: unless-stopped
-    depends_on:
-      online-shop-db:
-        condition: service_healthy # ✅ Wait for DB
-      online-shop-redis:
-        condition: service_started
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://online-shop-db:3306/db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
-      SPRING_DATA_REDIS_HOST: online-shop-redis
-      SPRING_DATA_REDIS_PORT: 6379
-      SERVER_FORWARD_HEADERS_STRATEGY: framework # ✅ FIX
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update # ✅ FIX
-      
-      APP_JWT_SECRET: ${APP_JWT_SECRET}
-      APP_JWT_ACCESS_EXPIRATION_MS: 900000 # ✅ FIX
-      APP_JWT_REFRESH_EXPIRATION_MS: 604800000 # ✅ FIX
-      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS}
-      APP_FRONTEND_URL: ${APP_FRONTEND_URL} # ✅ FIX
-      
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
-      RESEND_API_KEY: ${RESEND_API_KEY}
-      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL}
-      CLOUDFLARE_TURNSTILE_SECRET_KEY: ${CLOUDFLARE_TURNSTILE_SECRET_KEY}
-    volumes:
-      - uploads_data:/app/uploads # ✅ FIX: Persist uploads
-    networks:
-      - internal
-
-  online-shop-frontend:
-    build:
-      context: ./Frontend
-      dockerfile: Dockerfile
-      args:
-        - VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY}
-    container_name: online-shop-frontend
-    restart: unless-stopped
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-change-me-locally}
     ports:
-      - "80:8080"
-    depends_on:
-      - online-shop-backend
-    networks:
-      - internal
-    # ❌ REMOVED: ./nginx.conf volume (it's baked into the image)
-
+      - "127.0.0.1:5432:5432"      # only reachable from your own computer
+    volumes:
+      - pgdata:/var/lib/postgresql/data
 volumes:
-  db_data:
-  uploads_data: # ✅ FIX: Define uploads volume
-
-networks:
-  internal:
-    driver: bridge
+  pgdata:
